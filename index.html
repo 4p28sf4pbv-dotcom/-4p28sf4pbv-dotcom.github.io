@@ -9,6 +9,41 @@
     <meta name="apple-mobile-web-app-title" content="Grammar Drill">
     <title>Disappointed Sensei</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        const palettes = {
+            indigo: { 100: '#e0e7ff', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 900: '#312e81' },
+            emerald: { 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857', 900: '#064e3b' },
+            rose: { 100: '#ffe4e6', 300: '#fda4af', 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c', 900: '#881337' },
+            pink: { 300: '#f9a8d4', 400: '#f472b6', 500: '#ec4899', 600: '#db2777', 700: '#be185d', 900: '#831843' },
+            teal: { 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 900: '#134e4a' },
+            orange: { 100: '#ffedd5', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c', 900: '#7c2d12' },
+            amber: { 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309', 900: '#78350f' },
+            purple: { 100: '#f3e8ff', 300: '#d8b4fe', 400: '#c084fc', 500: '#a855f7', 600: '#9333ea', 700: '#7e22ce', 900: '#581c87' },
+            fuchsia: { 300: '#f0abfc', 400: '#e879f9', 500: '#d946ef', 600: '#c026d3', 700: '#a21caf', 900: '#701a75' }
+        };
+
+        const themes = {
+            default: { p: 'indigo', s: 'emerald' },
+            sakura: { p: 'rose', s: 'pink' },
+            matcha: { p: 'emerald', s: 'teal' },
+            sunset: { p: 'orange', s: 'amber' },
+            dracula: { p: 'purple', s: 'fuchsia' }
+        };
+
+        const currentTheme = localStorage.getItem('appTheme') || 'default';
+        const t = themes[currentTheme];
+
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: palettes[t.p],
+                        secondary: palettes[t.s]
+                    }
+                }
+            }
+        }
+    </script>
     <style>
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #1f2937; }
@@ -16,28 +51,6 @@
         ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
         /* iOS safe area padding for PWA */
         body { padding-top: env(safe-area-inset-top); }
-        
-        /* Dynamic theme colors */
-        :root {
-            --primary-color: indigo;
-        }
-        
-        .color-swatch {
-            width: 24px;
-            height: 24px;
-            border-radius: 4px;
-            cursor: pointer;
-            transition: transform 0.2s;
-        }
-        
-        .color-swatch:hover {
-            transform: scale(1.1);
-        }
-        
-        .color-swatch.active {
-            outline: 2px solid white;
-            outline-offset: 2px;
-        }
     </style>
 </head>
 <body class="bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans relative overflow-x-hidden">
@@ -50,57 +63,12 @@
         <div class="md:col-span-1 bg-gray-800 p-6 rounded-lg shadow-lg h-fit border border-gray-700 flex flex-col gap-6">
             
             <div>
-                <button onclick="toggleSettings()" class="w-full flex justify-between items-center mb-4 focus:outline-none group">
-                    <h2 class="text-xl font-bold text-indigo-400 group-hover:text-indigo-300 transition">Settings</h2>
-                    <svg id="settingsChevron" class="w-6 h-6 text-indigo-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-                    </svg>
+                <button onclick="toggleSection('genkiContent', 'genkiChevron', 'genkiOpen')" class="w-full flex justify-between items-center mb-4 focus:outline-none group">
+                    <h2 class="text-xl font-bold text-primary-400 group-hover:text-primary-300 transition">Add Genki Grammar</h2>
+                    <svg id="genkiChevron" class="w-6 h-6 text-primary-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
                 </button>
-                <div id="settingsContent" class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium mb-1">Mistral API Key</label>
-                        <input type="password" id="apiKey" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-indigo-500" placeholder="sk-..." onchange="saveConfig()">
-                    </div>
-                    <div class="flex gap-4">
-                        <div class="flex-1">
-                            <label class="block text-sm font-medium mb-1">Drill Amount</label>
-                            <input type="number" id="pointCount" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-indigo-500" value="3" min="1" max="20" onchange="saveConfig()">
-                        </div>
-                        <div class="flex-1 flex flex-col justify-end pb-2">
-                            <label class="flex items-center space-x-2 cursor-pointer">
-                                <input type="checkbox" id="showEnglish" class="form-checkbox text-indigo-500 rounded bg-gray-700 border-gray-600 h-4 w-4" onchange="saveConfig()" checked>
-                                <span class="text-sm font-medium text-gray-300">Show English</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium mb-2">Theme Color</label>
-                        <div class="flex gap-2 flex-wrap">
-                            <div class="color-swatch active" style="background-color: #4f46e5;" onclick="setThemeColor('indigo')" title="Indigo"></div>
-                            <div class="color-swatch" style="background-color: #7c3aed;" onclick="setThemeColor('violet')" title="Violet"></div>
-                            <div class="color-swatch" style="background-color: #db2777;" onclick="setThemeColor('pink')" title="Pink"></div>
-                            <div class="color-swatch" style="background-color: #dc2626;" onclick="setThemeColor('red')" title="Red"></div>
-                            <div class="color-swatch" style="background-color: #ea580c;" onclick="setThemeColor('orange')" title="Orange"></div>
-                            <div class="color-swatch" style="background-color: #16a34a;" onclick="setThemeColor('green')" title="Green"></div>
-                            <div class="color-swatch" style="background-color: #0891b2;" onclick="setThemeColor('cyan')" title="Cyan"></div>
-                            <div class="color-swatch" style="background-color: #2563eb;" onclick="setThemeColor('blue')" title="Blue"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <hr class="border-gray-700">
-
-            <div>
-                <button onclick="toggleGenki()" class="w-full flex justify-between items-center mb-4 focus:outline-none group">
-                    <h2 class="text-xl font-bold text-indigo-400 group-hover:text-indigo-300 transition">Add Genki Grammar</h2>
-                    <svg id="genkiChevron" class="w-6 h-6 text-indigo-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-                    </svg>
-                </button>
-                <div id="genkiContent" class="space-y-2 flex gap-2">
-                    <select id="genkiSelect" class="flex-1 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-indigo-500">
+                <div id="genkiContent" class="flex gap-2">
+                    <select id="genkiSelect" class="flex-1 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500">
                         <option value="1">Chapter 1</option>
                         <option value="2">Chapter 2</option>
                         <option value="3">Chapter 3</option>
@@ -114,29 +82,27 @@
                         <option value="11">Chapter 11</option>
                         <option value="12">Chapter 12</option>
                     </select>
-                    <button onclick="importGenki()" class="bg-indigo-600 hover:bg-indigo-700 px-3 py-2 rounded text-sm font-bold transition">Import</button>
+                    <button onclick="importGenki()" class="bg-primary-600 hover:bg-primary-700 px-3 py-2 rounded text-sm font-bold transition">Import</button>
                 </div>
             </div>
 
             <hr class="border-gray-700">
 
             <div class="flex-1 min-h-0 flex flex-col">
-                <button onclick="toggleGrammarList()" class="flex justify-between items-center mb-4 focus:outline-none group">
-                    <h2 class="text-xl font-bold text-indigo-400 group-hover:text-indigo-300 transition">Known Grammar</h2>
-                    <div class="flex items-center gap-2">
-                        <button onclick="event.stopPropagation(); clearAllGrammar();" class="text-xs text-red-400 hover:text-red-300 underline">Clear All</button>
-                        <svg id="grammarChevron" class="w-6 h-6 text-indigo-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-                        </svg>
+                <button onclick="toggleSection('knownContent', 'knownChevron', 'knownOpen')" class="w-full flex justify-between items-center mb-4 focus:outline-none group">
+                    <div class="flex items-end gap-4">
+                        <h2 class="text-xl font-bold text-primary-400 group-hover:text-primary-300 transition">Known Grammar</h2>
+                        <span onclick="event.stopPropagation(); clearAllGrammar()" class="text-xs text-red-400 hover:text-red-300 underline cursor-pointer pb-1">Clear All</span>
                     </div>
+                    <svg id="knownChevron" class="w-6 h-6 text-primary-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
                 </button>
                 
-                <div id="grammarListContent" class="space-y-2 flex flex-col">
-                    <div class="flex gap-2">
-                        <input type="text" id="newGrammarJp" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-indigo-500" placeholder="JP (e.g. 〜てみ)">
-                        <input type="text" id="newGrammarEn" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-indigo-500" placeholder="EN (e.g. to try)">
+                <div id="knownContent" class="flex flex-col flex-1 min-h-0">
+                    <div class="mb-4 flex gap-2">
+                        <input type="text" id="newGrammarJp" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" placeholder="JP (e.g. 〜てみる)">
+                        <input type="text" id="newGrammarEn" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" placeholder="EN (e.g. to try)">
                     </div>
-                    <button onclick="addCustomGrammar()" class="w-full bg-gray-700 hover:bg-gray-600 border border-gray-600 px-3 py-2 rounded text-sm font-bold transition mb-2">Add Custom Point</button>
+                    <button onclick="addCustomGrammar()" class="w-full bg-gray-700 hover:bg-gray-600 border border-gray-600 px-3 py-2 rounded text-sm font-bold transition mb-4">Add Custom Point</button>
                     
                     <div id="grammarList" class="space-y-2 max-h-64 overflow-y-auto pr-2">
                         <!-- Dynamically populated -->
@@ -149,24 +115,34 @@
         <div class="md:col-span-2 space-y-6">
             
             <div class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-2xl font-bold text-indigo-400">Current Drill</h2>
-                    <button onclick="generateDrill()" class="bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded font-bold transition shadow">Roll the Dice</button>
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 gap-4">
+                    <h2 class="text-2xl font-bold text-primary-400">Current Drill</h2>
+                    <div class="flex flex-wrap items-center gap-4 w-full lg:w-auto">
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-medium text-gray-300">Amount:</label>
+                            <input type="number" id="pointCount" class="bg-gray-700 border border-gray-600 rounded p-1.5 w-16 text-sm focus:outline-none focus:border-primary-500 text-center" value="3" min="1" max="10" onchange="saveConfig()">
+                        </div>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="showEnglish" class="form-checkbox text-primary-500 rounded bg-gray-700 border-gray-600 h-4 w-4" onchange="saveConfig()" checked>
+                            <span class="text-sm font-medium text-gray-300">English</span>
+                        </label>
+                        <button onclick="generateDrill()" class="bg-primary-600 hover:bg-primary-700 px-4 py-2 rounded font-bold transition shadow ml-auto">Roll</button>
+                    </div>
                 </div>
                 
                 <div id="activePoints" class="flex flex-wrap gap-2 mb-6 min-h-[40px] items-center text-gray-400 italic">
                     Click "Roll the Dice" to get your grammar targets.
                 </div>
 
-                <textarea id="userInput" class="w-full bg-gray-700 border border-gray-600 rounded p-4 h-48 focus:outline-none focus:border-indigo-500 text-lg resize-none mb-4 placeholder-gray-500" placeholder="Write your Japanese response here..."></textarea>
+                <textarea id="userInput" class="w-full bg-gray-700 border border-gray-600 rounded p-4 h-48 focus:outline-none focus:border-primary-500 text-lg resize-none mb-4 placeholder-gray-500" placeholder="Write a paragraph, or just random disconnected sentences. The AI doesn't care about the plot..."></textarea>
                 
-                <button id="submitBtn" onclick="gradeSubmission()" class="w-full bg-emerald-600 hover:bg-emerald-700 px-4 py-3 rounded font-bold text-lg transition shadow disabled:opacity-50 disabled:cursor-not-allowed">Submit for Grading</button>
+                <button id="submitBtn" onclick="gradeSubmission()" class="w-full bg-secondary-600 hover:bg-secondary-700 px-4 py-3 rounded font-bold text-lg transition shadow disabled:opacity-50 disabled:cursor-not-allowed">Submit for Grading</button>
             </div>
 
             <!-- Feedback Panel -->
             <div id="feedbackPanel" class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700 hidden">
                 <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-xl font-bold text-emerald-400">Grading Results</h2>
+                    <h2 class="text-xl font-bold text-secondary-400">Grading Results</h2>
                     <span id="scoreBadge" class="text-2xl font-black px-3 py-1 bg-gray-900 rounded border border-gray-700">A</span>
                 </div>
 
@@ -177,7 +153,7 @@
 
                 <div class="mb-6">
                     <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">Corrected Text</h3>
-                    <div id="correctedText" class="bg-gray-900 p-4 rounded text-emerald-300 font-medium whitespace-pre-wrap"></div>
+                    <div id="correctedText" class="bg-gray-900 p-4 rounded text-secondary-300 font-medium whitespace-pre-wrap"></div>
                 </div>
 
                 <div>
@@ -188,38 +164,48 @@
                 </div>
             </div>
 
+            <!-- Settings Panel -->
+            <div class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700">
+                <button onclick="toggleSection('settingsContent', 'settingsChevron', 'settingsOpen')" class="w-full flex justify-between items-center focus:outline-none group">
+                    <h2 class="text-xl font-bold text-primary-400 group-hover:text-primary-300 transition">Settings</h2>
+                    <svg id="settingsChevron" class="w-6 h-6 text-primary-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                </button>
+                <div id="settingsContent" class="space-y-4 mt-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Mistral API Key</label>
+                        <input type="password" id="apiKey" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" placeholder="sk-..." onchange="saveConfig()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">App Theme</label>
+                        <select id="themeSelect" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" onchange="changeTheme()">
+                            <option value="default">Default (Indigo/Emerald)</option>
+                            <option value="sakura">Sakura (Rose/Pink)</option>
+                            <option value="matcha">Matcha (Emerald/Teal)</option>
+                            <option value="sunset">Sunset (Orange/Amber)</option>
+                            <option value="dracula">Dracula (Purple/Fuchsia)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
 
     <script>
-        // Theme color mappings
-        const themeColors = {
-            'indigo': { primary: 'indigo', badge: 'indigo-900', border: 'indigo-700', text: 'indigo-400', hover: 'indigo-300', button: 'indigo-600', buttonHover: 'indigo-700' },
-            'violet': { primary: 'violet', badge: 'violet-900', border: 'violet-700', text: 'violet-400', hover: 'violet-300', button: 'violet-600', buttonHover: 'violet-700' },
-            'pink': { primary: 'pink', badge: 'pink-900', border: 'pink-700', text: 'pink-400', hover: 'pink-300', button: 'pink-600', buttonHover: 'pink-700' },
-            'red': { primary: 'red', badge: 'red-900', border: 'red-700', text: 'red-400', hover: 'red-300', button: 'red-600', buttonHover: 'red-700' },
-            'orange': { primary: 'orange', badge: 'orange-900', border: 'orange-700', text: 'orange-400', hover: 'orange-300', button: 'orange-600', buttonHover: 'orange-700' },
-            'green': { primary: 'green', badge: 'green-900', border: 'green-700', text: 'green-400', hover: 'green-300', button: 'green-600', buttonHover: 'green-700' },
-            'cyan': { primary: 'cyan', badge: 'cyan-900', border: 'cyan-700', text: 'cyan-400', hover: 'cyan-300', button: 'cyan-600', buttonHover: 'cyan-700' },
-            'blue': { primary: 'blue', badge: 'blue-900', border: 'blue-700', text: 'blue-400', hover: 'blue-300', button: 'blue-600', buttonHover: 'blue-700' },
-        };
-
-        let currentTheme = 'indigo';
-
         // Genki Data Pre-loaded
         const genkiData = {
             "1": [{ jp: "XはYです", en: "X is Y" }, { jp: "〜か", en: "Question particle" }, { jp: "の", en: "Noun modifier / possessive" }],
-            "2": [{ jp: "これ/それ/あれ/どれ", en: "This/that/that over there/which" }, { jp: "この/その/あの/どの", en: "This.../that.../which..." }, { jp: "だれの", en: "Whose" }],
-            "3": [{ jp: "Verb stems + ます/ません", en: "Present tense verbs" }, { jp: "に/へ/で", en: "Time/Goal/Location particles" }, { jp: "〜ませんか", en: "Why don't we...?" }, { jp: "〜ます", en: "Polite present" }],
-            "4": [{ jp: "あります/います", en: "There is / is here" }, { jp: "Location Words", en: "上, 下, 中, etc." }, { jp: "過去形 (Past Tense)", en: "でした/じゃなかった" }],
-            "5": [{ jp: "い/な Adjectives", en: "Present/Past conjugation" }, { jp: "好き/きらい", en: "Like/Dislike" }, { jp: "〜ましょう / 〜ましょうか", en: "Let's... / Shall we..." }],
-            "6": [{ jp: "て-form", en: "Requests/connecting" }, { jp: "〜てください", en: "Please do..." }, { jp: "〜てもいいです", en: "You may do..." }, { jp: "〜てはいけません", en: "You must not..." }],
-            "7": [{ jp: "〜ている", en: "Action in progress / state" }, { jp: "👤は👁️が...", en: "Describing physical attributes" }, { jp: "Verb stem + に行く", en: "Go to do..." }],
-            "8": [{ jp: "Short Forms", en: "Casual speech" }, { jp: "〜と思います", en: "I think that..." }, { jp: "〜と言っていました", en: "They said that..." }, { jp: "〜ないで", en: "Without doing..." }],
-            "9": [{ jp: "Past Tense Short Forms", en: "た-form" }, { jp: "〜たことがあります", en: "Have experience doing..." }, { jp: "AやB", en: "A and B, for example" }, { jp: "〜つもり", en: "Intention" }],
-            "10": [{ jp: "AのほうがBより", en: "A is more than B" }, { jp: "AとBとCの中で", en: "Among A, B, C..." }, { jp: "Adjective + なる", en: "To become..." }, { jp: "どこかに", en: "Somewhere" }],
-            "11": [{ jp: "〜たいです", en: "Want to do..." }, { jp: "〜たり〜たりする", en: "Do things like A and B" }, { jp: "〜たことがある", en: "Have done..." }, { jp: "や", en: "And (things)" }],
-            "12": [{ jp: "〜んです", en: "Explanation/emphasis" }, { jp: "〜すぎる", en: "Too much..." }, { jp: "〜ほうがいいです", en: "Had better do..." }, { jp: "〜ので", en: "Because..." }],
+            "2": [{ jp: "これ/それ/あれ/どれ", en: "This/that/that over there/which" }, { jp: "この/その/あの/どの", en: "This.../that.../which..." }, { jp: "だれの", en: "Whose" }, { jp: "も", en: "Too/also" }, { jp: "じゃないです", en: "Is not" }],
+            "3": [{ jp: "Verb stems + ます/ません", en: "Present tense verbs" }, { jp: "に/へ/で", en: "Time/Goal/Location particles" }, { jp: "〜ませんか", en: "Why don't we...?" }, { jp: "Frequency Adverbs", en: "よく, 時々, etc." }],
+            "4": [{ jp: "あります/います", en: "There is / is here" }, { jp: "Location Words", en: "上, 下, 中, etc." }, { jp: "過去形 (Past Tense)", en: "でした/じゃなかったです" }, { jp: "〜時間", en: "Duration (hours)" }, { jp: "と", en: "And / with" }],
+            "5": [{ jp: "い/な Adjectives", en: "Present/Past conjugation" }, { jp: "好き/きらい", en: "Like/Dislike" }, { jp: "〜ましょう / 〜ましょうか", en: "Let's... / Shall we...?" }],
+            "6": [{ jp: "て-form", en: "Requests/connecting" }, { jp: "〜てください", en: "Please do..." }, { jp: "〜てもいいです", en: "You may do..." }, { jp: "〜てはいけません", en: "You must not do..." }, { jp: "〜から", en: "Because..." }],
+            "7": [{ jp: "〜ている", en: "Action in progress / state" }, { jp: "👤は👁️が...", en: "Describing physical attributes" }, { jp: "Verb stem + に行く", en: "Go to do..." }, { jp: "人数", en: "Counting people" }],
+            "8": [{ jp: "Short Forms", en: "Casual speech" }, { jp: "〜と思います", en: "I think that..." }, { jp: "〜と言っていました", en: "They said that..." }, { jp: "〜ないでください", en: "Please don't..." }, { jp: "のが好き/下手", en: "Like/bad at doing..." }],
+            "9": [{ jp: "Past Tense Short Forms", en: "た-form" }, { jp: "〜たことがあります", en: "Have experience doing..." }, { jp: "AやB", en: "A and B, for example" }, { jp: "〜つもりです", en: "Plan to do..." }],
+            "10": [{ jp: "AのほうがBより", en: "A is more than B" }, { jp: "AとBとCの中で", en: "Among A, B, C..." }, { jp: "Adjective + なる", en: "To become..." }, { jp: "どこかに/どこにも", en: "Somewhere/nowhere" }],
+            "11": [{ jp: "〜たいです", en: "Want to do..." }, { jp: "〜たり〜たりする", en: "Do things like A and B" }, { jp: "〜たことがある", en: "Have done..." }, { jp: "や", en: "A and B (incomplete list)" }],
+            "12": [{ jp: "〜んです", en: "Explanation/emphasis" }, { jp: "〜すぎる", en: "Too much..." }, { jp: "〜ほうがいいです", en: "Had better do..." }, { jp: "〜ので", en: "Because (formal)" }, { jp: "〜なきゃいけません", en: "Must do..." }, { jp: "〜でしょうか", en: "Probably / right?" }]
         };
 
         // State Management
@@ -251,124 +237,48 @@
             
             const showEn = localStorage.getItem('showEnglish');
             if (showEn !== null) document.getElementById('showEnglish').checked = showEn === 'true';
+
+            document.getElementById('themeSelect').value = localStorage.getItem('appTheme') || 'default';
             
-            const settingsOpen = localStorage.getItem('settingsOpen');
-            if (settingsOpen === 'false') toggleSettings(false);
-
-            const genkiOpen = localStorage.getItem('genkiOpen');
-            if (genkiOpen === 'false') toggleGenki(false);
-
-            const grammarOpen = localStorage.getItem('grammarOpen');
-            if (grammarOpen === 'false') toggleGrammarList(false);
-
-            const theme = localStorage.getItem('themeColor') || 'indigo';
-            setThemeColor(theme, false);
+            restoreSectionState('settingsContent', 'settingsChevron', 'settingsOpen', false);
+            restoreSectionState('genkiContent', 'genkiChevron', 'genkiOpen', false); // Start closed
+            restoreSectionState('knownContent', 'knownChevron', 'knownOpen', true);
 
             loadGrammar();
         };
 
-        function toggleSettings(save = true) {
-            const content = document.getElementById('settingsContent');
-            const chevron = document.getElementById('settingsChevron');
+        function toggleSection(contentId, chevronId, storageKey) {
+            const content = document.getElementById(contentId);
+            const chevron = document.getElementById(chevronId);
             
             content.classList.toggle('hidden');
-            chevron.classList.toggle('rotate-180');
+            chevron.classList.toggle('-rotate-90');
             
-            if (save) {
-                const isOpen = !content.classList.contains('hidden');
-                localStorage.setItem('settingsOpen', isOpen);
+            const isOpen = !content.classList.contains('hidden');
+            localStorage.setItem(storageKey, isOpen);
+        }
+
+        function restoreSectionState(contentId, chevronId, storageKey, defaultOpen) {
+            const stored = localStorage.getItem(storageKey);
+            const isOpen = stored !== null ? stored === 'true' : defaultOpen;
+            const content = document.getElementById(contentId);
+            const chevron = document.getElementById(chevronId);
+
+            if (!isOpen) {
+                content.classList.add('hidden');
+                chevron.classList.add('-rotate-90');
             }
         }
 
-        function toggleGenki(save = true) {
-            const content = document.getElementById('genkiContent');
-            const chevron = document.getElementById('genkiChevron');
-            
-            content.classList.toggle('hidden');
-            chevron.classList.toggle('rotate-180');
-            
-            if (save) {
-                const isOpen = !content.classList.contains('hidden');
-                localStorage.setItem('genkiOpen', isOpen);
-            }
-        }
-
-        function toggleGrammarList(save = true) {
-            const content = document.getElementById('grammarListContent');
-            const chevron = document.getElementById('grammarChevron');
-            
-            content.classList.toggle('hidden');
-            chevron.classList.toggle('rotate-180');
-            
-            if (save) {
-                const isOpen = !content.classList.contains('hidden');
-                localStorage.setItem('grammarOpen', isOpen);
-            }
-        }
-
-        function setThemeColor(color, save = true) {
-            if (!themeColors[color]) return;
-            
-            currentTheme = color;
-            if (save) localStorage.setItem('themeColor', color);
-            
-            // Update active swatch
-            document.querySelectorAll('.color-swatch').forEach(swatch => swatch.classList.remove('active'));
-            event.target.classList.add('active');
-            
-            // Update all theme-dependent elements
-            updateThemeColors(color);
-        }
-
-        function updateThemeColors(color) {
-            const theme = themeColors[color];
-            const elements = document.querySelectorAll('[data-theme-color]');
-            
-            // Update all text colors
-            document.querySelectorAll('.text-indigo-400').forEach(el => {
-                el.className = el.className.replace('text-indigo-400', `text-${theme.text}`);
-            });
-            
-            document.querySelectorAll('.group-hover\\:text-indigo-300').forEach(el => {
-                el.className = el.className.replace('group-hover:text-indigo-300', `group-hover:text-${theme.hover}`);
-            });
-
-            // Update focus colors
-            document.querySelectorAll('.focus\\:border-indigo-500').forEach(el => {
-                el.className = el.className.replace('focus:border-indigo-500', `focus:border-${theme.text}`);
-            });
-
-            // Update buttons
-            document.querySelectorAll('.bg-indigo-600').forEach(el => {
-                el.className = el.className.replace('bg-indigo-600', `bg-${theme.button}`);
-            });
-
-            document.querySelectorAll('.hover\\:bg-indigo-700').forEach(el => {
-                el.className = el.className.replace('hover:bg-indigo-700', `hover:bg-${theme.buttonHover}`);
-            });
-
-            // Update drill badge colors
-            document.querySelectorAll('.bg-indigo-900').forEach(el => {
-                el.className = el.className.replace('bg-indigo-900', `bg-${theme.badge}`);
-            });
-
-            document.querySelectorAll('.border-indigo-700').forEach(el => {
-                el.className = el.className.replace('border-indigo-700', `border-${theme.border}`);
-            });
-
-            document.querySelectorAll('.text-indigo-100').forEach(el => {
-                el.className = el.className.replace('text-indigo-100', `text-${theme.text} font-bold`);
-            });
-
-            document.querySelectorAll('.text-indigo-300').forEach(el => {
-                el.className = el.className.replace('text-indigo-300', `text-${theme.hover}`);
-            });
+        function changeTheme() {
+            localStorage.setItem('appTheme', document.getElementById('themeSelect').value);
+            window.location.reload(); // Reload immediately to apply Tailwind config
         }
 
         function showToast(msg, type = 'error') {
             const toast = document.getElementById('toast');
             clearTimeout(toastTimeout);
-            toast.className = `fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 z-50 text-white font-bold ${type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`;
+            toast.className = `fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 z-50 text-white font-bold ${type === 'error' ? 'bg-red-600' : 'bg-secondary-600'}`;
             toast.innerText = msg;
             toast.classList.remove('translate-x-[150%]', 'opacity-0');
             toastTimeout = setTimeout(() => toast.classList.add('translate-x-[150%]', 'opacity-0'), 3000);
@@ -467,14 +377,13 @@
             container.innerHTML = '';
             container.classList.remove('text-gray-400', 'italic');
 
-            const theme = themeColors[currentTheme];
             currentDrillPoints.forEach(point => {
                 const badge = document.createElement('span');
-                badge.className = `bg-${theme.badge} border border-${theme.border} px-3 py-1 rounded-full text-sm font-medium shadow-sm flex flex-col items-center`;
+                badge.className = 'bg-primary-900 border border-primary-700 px-3 py-1 rounded-full text-sm font-medium shadow-sm flex flex-col items-center';
                 
-                let html = `<span class="text-${theme.text} font-bold">${point.jp}</span>`;
+                let html = `<span class="text-primary-100">${point.jp}</span>`;
                 if (showEnglish) {
-                    html += `<span class="text-xs text-${theme.hover} opacity-80 mt-0.5">${point.en}</span>`;
+                    html += `<span class="text-xs text-primary-300 opacity-80 mt-0.5">${point.en}</span>`;
                 }
                 
                 badge.innerHTML = html;
@@ -575,14 +484,14 @@
                 data.breakdown.forEach(item => {
                     const li = document.createElement('li');
                     li.className = 'bg-gray-900 p-3 rounded border-l-4 ' + 
-                        (item.status === 'Correct' ? 'border-emerald-500' : 
+                        (item.status === 'Correct' ? 'border-secondary-500' : 
                          item.status === 'Missed' ? 'border-yellow-500' : 'border-red-500');
                     
                     li.innerHTML = `
                         <div class="flex justify-between items-start mb-1">
                             <span class="font-bold text-gray-200">${item.grammar_point}</span>
                             <span class="text-xs font-bold px-2 py-1 rounded uppercase ${
-                                item.status === 'Correct' ? 'bg-emerald-900/50 text-emerald-400' : 
+                                item.status === 'Correct' ? 'bg-secondary-900/50 text-secondary-400' : 
                                 item.status === 'Missed' ? 'bg-yellow-900/50 text-yellow-400' : 'bg-red-900/50 text-red-400'
                             }">${item.status}</span>
                         </div>
