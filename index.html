@@ -28,8 +28,11 @@
         <div class="md:col-span-1 bg-gray-800 p-6 rounded-lg shadow-lg h-fit border border-gray-700 flex flex-col gap-6">
             
             <div>
-                <h2 class="text-xl font-bold mb-4 text-indigo-400">Settings</h2>
-                <div class="space-y-4">
+                <button onclick="toggleSettings()" class="w-full flex justify-between items-center mb-4 focus:outline-none group">
+                    <h2 class="text-xl font-bold text-indigo-400 group-hover:text-indigo-300 transition">Settings</h2>
+                    <svg id="settingsChevron" class="w-6 h-6 text-indigo-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                </button>
+                <div id="settingsContent" class="space-y-4">
                     <div>
                         <label class="block text-sm font-medium mb-1">Mistral API Key</label>
                         <input type="password" id="apiKey" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-indigo-500" placeholder="sk-..." onchange="saveConfig()">
@@ -185,8 +188,24 @@
             const showEn = localStorage.getItem('showEnglish');
             if (showEn !== null) document.getElementById('showEnglish').checked = showEn === 'true';
             
+            const settingsOpen = localStorage.getItem('settingsOpen');
+            if (settingsOpen === 'false') toggleSettings(false);
+
             loadGrammar();
         };
+
+        function toggleSettings(save = true) {
+            const content = document.getElementById('settingsContent');
+            const chevron = document.getElementById('settingsChevron');
+            
+            content.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+            
+            if (save) {
+                const isOpen = !content.classList.contains('hidden');
+                localStorage.setItem('settingsOpen', isOpen);
+            }
+        }
 
         function showToast(msg, type = 'error') {
             const toast = document.getElementById('toast');
