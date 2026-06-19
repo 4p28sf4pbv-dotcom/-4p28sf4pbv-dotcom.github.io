@@ -10,65 +10,156 @@
     <title>Disappointed Sensei</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        const palettes = {
-            indigo: { 100: '#e0e7ff', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 900: '#312e81' },
-            emerald: { 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857', 900: '#064e3b' },
-            rose: { 100: '#ffe4e6', 300: '#fda4af', 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c', 900: '#881337' },
-            pink: { 300: '#f9a8d4', 400: '#f472b6', 500: '#ec4899', 600: '#db2777', 700: '#be185d', 900: '#831843' },
-            teal: { 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 900: '#134e4a' },
-            orange: { 100: '#ffedd5', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c', 900: '#7c2d12' },
-            amber: { 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309', 900: '#78350f' },
-            purple: { 100: '#f3e8ff', 300: '#d8b4fe', 400: '#c084fc', 500: '#a855f7', 600: '#9333ea', 700: '#7e22ce', 900: '#581c87' },
-            fuchsia: { 300: '#f0abfc', 400: '#e879f9', 500: '#d946ef', 600: '#c026d3', 700: '#a21caf', 900: '#701a75' }
-        };
-
-        const themes = {
-            default: { p: 'indigo', s: 'emerald' },
-            sakura: { p: 'rose', s: 'pink' },
-            matcha: { p: 'emerald', s: 'teal' },
-            sunset: { p: 'orange', s: 'amber' },
-            dracula: { p: 'purple', s: 'fuchsia' }
-        };
-
-        const currentTheme = localStorage.getItem('appTheme') || 'default';
-        const t = themes[currentTheme];
-
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        primary: palettes[t.p],
-                        secondary: palettes[t.s]
+                        primary: 'var(--color-primary)',
+                        primaryDark: 'var(--color-primary-dark)',
+                        primaryLight: 'var(--color-primary-light)',
+                        secondary: 'var(--color-secondary)',
+                        secondaryDark: 'var(--color-secondary-dark)',
                     }
                 }
             }
         }
     </script>
     <style>
+        :root {
+            /* Default Indigo Theme */
+            --color-primary: #4f46e5;
+            --color-primary-dark: #4338ca;
+            --color-primary-light: #c7d2fe;
+            --color-secondary: #059669;
+            --color-secondary-dark: #047857;
+        }
+        
+        .theme-crimson {
+            --color-primary: #e11d48; --color-primary-dark: #be123c; --color-primary-light: #fecdd3;
+            --color-secondary: #0ea5e9; --color-secondary-dark: #0369a1;
+        }
+        
+        .theme-amber {
+            --color-primary: #d97706; --color-primary-dark: #b45309; --color-primary-light: #fde68a;
+            --color-secondary: #7c3aed; --color-secondary-dark: #5b21b6;
+        }
+        
+        .theme-sakura {
+            --color-primary: #db2777; --color-primary-dark: #be185d; --color-primary-light: #fbcfe8;
+            --color-secondary: #0d9488; --color-secondary-dark: #0f766e;
+        }
+        
+        .theme-matcha {
+            --color-primary: #65a30d; --color-primary-dark: #4d7c0f; --color-primary-light: #d9f99d;
+            --color-secondary: #ea580c; --color-secondary-dark: #c2410c;
+        }
+
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #1f2937; }
         ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
-        /* iOS safe area padding for PWA */
         body { padding-top: env(safe-area-inset-top); }
+        
+        /* Chevron Animation */
+        .chevron { transition: transform 0.2s ease-in-out; }
+        .chevron.open { transform: rotate(180deg); }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans relative overflow-x-hidden">
+<body class="bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans relative overflow-x-hidden transition-colors duration-300">
 
     <div id="toast" class="fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 translate-x-[150%] opacity-0 z-50 text-white font-bold"></div>
 
-    <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 pb-12">
+    <div class="max-w-3xl mx-auto space-y-6 pb-12">
         
-        <!-- Sidebar: Configuration & Grammar Points -->
-        <div class="md:col-span-1 bg-gray-800 p-6 rounded-lg shadow-lg h-fit border border-gray-700 flex flex-col gap-6">
+        <!-- Main Stage: Drill & Grading -->
+        <div class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-primary">Current Drill</h2>
+                <button onclick="generateDrill()" class="bg-primary hover:bg-primaryDark px-4 py-2 rounded font-bold transition shadow text-white">Roll the Dice</button>
+            </div>
             
+            <!-- Injected Controls -->
+            <div class="flex gap-4 mb-4 bg-gray-900/50 p-3 rounded border border-gray-700">
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-medium text-gray-300">Amount:</label>
+                    <input type="number" id="pointCount" class="w-16 bg-gray-700 border border-gray-600 rounded p-1 text-sm focus:outline-none focus:border-primary text-center" value="3" min="1" max="10" onchange="saveConfig()">
+                </div>
+                <div class="flex items-center">
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" id="showEnglish" class="form-checkbox text-primary rounded bg-gray-700 border-gray-600 h-4 w-4" onchange="saveConfig()" checked>
+                        <span class="text-sm font-medium text-gray-300">Show English</span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="activePoints" class="flex flex-wrap gap-2 mb-6 min-h-[40px] items-center text-gray-400 italic">
+                Click "Roll the Dice" to get your grammar targets.
+            </div>
+
+            <textarea id="userInput" class="w-full bg-gray-700 border border-gray-600 rounded p-4 h-48 focus:outline-none focus:border-primary text-lg resize-none mb-4 placeholder-gray-500" placeholder="Write a paragraph, or just random disconnected sentences. The AI doesn't care about the plot..."></textarea>
+            
+            <button id="submitBtn" onclick="gradeSubmission()" class="w-full bg-secondary hover:bg-secondaryDark text-white px-4 py-3 rounded font-bold text-lg transition shadow disabled:opacity-50 disabled:cursor-not-allowed">Submit for Grading</button>
+        </div>
+
+        <!-- Feedback Panel -->
+        <div id="feedbackPanel" class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700 hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-secondary">Grading Results</h2>
+                <span id="scoreBadge" class="text-2xl font-black px-3 py-1 bg-gray-900 rounded border border-gray-700">A</span>
+            </div>
+
+            <div class="mb-6">
+                <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">General Feedback</h3>
+                <p id="generalFeedback" class="text-gray-200 leading-relaxed"></p>
+            </div>
+
+            <div class="mb-6">
+                <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">Corrected Text</h3>
+                <div id="correctedText" class="bg-gray-900 p-4 rounded text-secondary font-medium whitespace-pre-wrap"></div>
+            </div>
+
             <div>
-                <button onclick="toggleSection('genkiContent', 'genkiChevron', 'genkiOpen')" class="w-full flex justify-between items-center mb-4 focus:outline-none group">
-                    <h2 class="text-xl font-bold text-primary-400 group-hover:text-primary-300 transition">Add Genki Grammar</h2>
-                    <svg id="genkiChevron" class="w-6 h-6 text-primary-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
-                </button>
-                <div id="genkiContent" class="flex gap-2">
-                    <select id="genkiSelect" class="flex-1 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500">
+                <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">Grammar Breakdown</h3>
+                <ul id="grammarBreakdown" class="space-y-3">
+                    <!-- Dynamically populated -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Known Grammar Section -->
+        <div class="bg-gray-800 rounded-lg shadow-lg border border-gray-700 overflow-hidden">
+            <button onclick="toggleSection('grammarSection', 'grammarChevron')" class="w-full p-6 flex justify-between items-center hover:bg-gray-700/50 transition">
+                <h2 class="text-xl font-bold text-primary">Known Grammar</h2>
+                <svg id="grammarChevron" class="chevron w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            
+            <div id="grammarSection" class="p-6 pt-0 border-t border-gray-700">
+                <div class="flex justify-end mb-4 mt-4">
+                    <button onclick="clearAllGrammar()" class="text-xs text-red-400 hover:text-red-300 underline">Clear All</button>
+                </div>
+                
+                <div class="mb-4 flex gap-2">
+                    <input type="text" id="newGrammarJp" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="JP (e.g. 〜てみる)">
+                    <input type="text" id="newGrammarEn" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="EN (e.g. to try)">
+                </div>
+                <button onclick="addCustomGrammar()" class="w-full bg-gray-700 hover:bg-gray-600 border border-gray-600 px-3 py-2 rounded text-sm font-bold transition mb-4">Add Custom Point</button>
+                
+                <div id="grammarList" class="space-y-2 max-h-64 overflow-y-auto pr-2">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Genki Grammar Section -->
+        <div class="bg-gray-800 rounded-lg shadow-lg border border-gray-700 overflow-hidden">
+            <button onclick="toggleSection('genkiSection', 'genkiChevron')" class="w-full p-6 flex justify-between items-center hover:bg-gray-700/50 transition">
+                <h2 class="text-xl font-bold text-primary">Add Genki Grammar</h2>
+                <svg id="genkiChevron" class="chevron w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            
+            <div id="genkiSection" class="p-6 pt-0 border-t border-gray-700 hidden">
+                <div class="flex gap-2 mt-4">
+                    <select id="genkiSelect" class="flex-1 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary">
                         <option value="1">Chapter 1</option>
                         <option value="2">Chapter 2</option>
                         <option value="3">Chapter 3</option>
@@ -82,113 +173,39 @@
                         <option value="11">Chapter 11</option>
                         <option value="12">Chapter 12</option>
                     </select>
-                    <button onclick="importGenki()" class="bg-primary-600 hover:bg-primary-700 px-3 py-2 rounded text-sm font-bold transition">Import</button>
-                </div>
-            </div>
-
-            <hr class="border-gray-700">
-
-            <div class="flex-1 min-h-0 flex flex-col">
-                <button onclick="toggleSection('knownContent', 'knownChevron', 'knownOpen')" class="w-full flex justify-between items-center mb-4 focus:outline-none group">
-                    <div class="flex items-end gap-4">
-                        <h2 class="text-xl font-bold text-primary-400 group-hover:text-primary-300 transition">Known Grammar</h2>
-                        <span onclick="event.stopPropagation(); clearAllGrammar()" class="text-xs text-red-400 hover:text-red-300 underline cursor-pointer pb-1">Clear All</span>
-                    </div>
-                    <svg id="knownChevron" class="w-6 h-6 text-primary-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
-                </button>
-                
-                <div id="knownContent" class="flex flex-col flex-1 min-h-0">
-                    <div class="mb-4 flex gap-2">
-                        <input type="text" id="newGrammarJp" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" placeholder="JP (e.g. 〜てみる)">
-                        <input type="text" id="newGrammarEn" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" placeholder="EN (e.g. to try)">
-                    </div>
-                    <button onclick="addCustomGrammar()" class="w-full bg-gray-700 hover:bg-gray-600 border border-gray-600 px-3 py-2 rounded text-sm font-bold transition mb-4">Add Custom Point</button>
-                    
-                    <div id="grammarList" class="space-y-2 max-h-64 overflow-y-auto pr-2">
-                        <!-- Dynamically populated -->
-                    </div>
+                    <button onclick="importGenki()" class="bg-primary hover:bg-primaryDark text-white px-3 py-2 rounded text-sm font-bold transition">Import</button>
                 </div>
             </div>
         </div>
 
-        <!-- Main Stage: Drill & Grading -->
-        <div class="md:col-span-2 space-y-6">
+        <!-- App Settings Section -->
+        <div class="bg-gray-800 rounded-lg shadow-lg border border-gray-700 overflow-hidden">
+            <button onclick="toggleSection('settingsSection', 'settingsChevron')" class="w-full p-6 flex justify-between items-center hover:bg-gray-700/50 transition">
+                <h2 class="text-xl font-bold text-primary">App Settings</h2>
+                <svg id="settingsChevron" class="chevron w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
             
-            <div class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700">
-                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 gap-4">
-                    <h2 class="text-2xl font-bold text-primary-400">Current Drill</h2>
-                    <div class="flex flex-wrap items-center gap-4 w-full lg:w-auto">
-                        <div class="flex items-center gap-2">
-                            <label class="text-sm font-medium text-gray-300">Amount:</label>
-                            <input type="number" id="pointCount" class="bg-gray-700 border border-gray-600 rounded p-1.5 w-16 text-sm focus:outline-none focus:border-primary-500 text-center" value="3" min="1" max="10" onchange="saveConfig()">
-                        </div>
-                        <label class="flex items-center space-x-2 cursor-pointer">
-                            <input type="checkbox" id="showEnglish" class="form-checkbox text-primary-500 rounded bg-gray-700 border-gray-600 h-4 w-4" onchange="saveConfig()" checked>
-                            <span class="text-sm font-medium text-gray-300">English</span>
-                        </label>
-                        <button onclick="generateDrill()" class="bg-primary-600 hover:bg-primary-700 px-4 py-2 rounded font-bold transition shadow ml-auto">Roll</button>
-                    </div>
-                </div>
-                
-                <div id="activePoints" class="flex flex-wrap gap-2 mb-6 min-h-[40px] items-center text-gray-400 italic">
-                    Click "Roll the Dice" to get your grammar targets.
-                </div>
-
-                <textarea id="userInput" class="w-full bg-gray-700 border border-gray-600 rounded p-4 h-48 focus:outline-none focus:border-primary-500 text-lg resize-none mb-4 placeholder-gray-500" placeholder="Write a paragraph, or just random disconnected sentences. The AI doesn't care about the plot..."></textarea>
-                
-                <button id="submitBtn" onclick="gradeSubmission()" class="w-full bg-secondary-600 hover:bg-secondary-700 px-4 py-3 rounded font-bold text-lg transition shadow disabled:opacity-50 disabled:cursor-not-allowed">Submit for Grading</button>
-            </div>
-
-            <!-- Feedback Panel -->
-            <div id="feedbackPanel" class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700 hidden">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-xl font-bold text-secondary-400">Grading Results</h2>
-                    <span id="scoreBadge" class="text-2xl font-black px-3 py-1 bg-gray-900 rounded border border-gray-700">A</span>
-                </div>
-
-                <div class="mb-6">
-                    <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">General Feedback</h3>
-                    <p id="generalFeedback" class="text-gray-200 leading-relaxed"></p>
-                </div>
-
-                <div class="mb-6">
-                    <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">Corrected Text</h3>
-                    <div id="correctedText" class="bg-gray-900 p-4 rounded text-secondary-300 font-medium whitespace-pre-wrap"></div>
-                </div>
-
-                <div>
-                    <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">Grammar Breakdown</h3>
-                    <ul id="grammarBreakdown" class="space-y-3">
-                        <!-- Dynamically populated -->
-                    </ul>
-                </div>
-            </div>
-
-            <!-- Settings Panel -->
-            <div class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700">
-                <button onclick="toggleSection('settingsContent', 'settingsChevron', 'settingsOpen')" class="w-full flex justify-between items-center focus:outline-none group">
-                    <h2 class="text-xl font-bold text-primary-400 group-hover:text-primary-300 transition">Settings</h2>
-                    <svg id="settingsChevron" class="w-6 h-6 text-primary-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
-                </button>
-                <div id="settingsContent" class="space-y-4 mt-4">
+            <div id="settingsSection" class="p-6 pt-0 border-t border-gray-700 hidden">
+                <div class="space-y-6 mt-4">
                     <div>
                         <label class="block text-sm font-medium mb-1">Mistral API Key</label>
-                        <input type="password" id="apiKey" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" placeholder="sk-..." onchange="saveConfig()">
+                        <input type="password" id="apiKey" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="sk-..." onchange="saveConfig()">
                     </div>
+                    
                     <div>
-                        <label class="block text-sm font-medium mb-1">App Theme</label>
-                        <select id="themeSelect" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary-500" onchange="changeTheme()">
-                            <option value="default">Default (Indigo/Emerald)</option>
-                            <option value="sakura">Sakura (Rose/Pink)</option>
-                            <option value="matcha">Matcha (Emerald/Teal)</option>
-                            <option value="sunset">Sunset (Orange/Amber)</option>
-                            <option value="dracula">Dracula (Purple/Fuchsia)</option>
-                        </select>
+                        <label class="block text-sm font-medium mb-2">Color Theme</label>
+                        <div class="flex gap-2">
+                            <button onclick="setTheme('default')" class="w-8 h-8 rounded-full bg-indigo-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
+                            <button onclick="setTheme('crimson')" class="w-8 h-8 rounded-full bg-rose-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
+                            <button onclick="setTheme('amber')" class="w-8 h-8 rounded-full bg-amber-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
+                            <button onclick="setTheme('sakura')" class="w-8 h-8 rounded-full bg-pink-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
+                            <button onclick="setTheme('matcha')" class="w-8 h-8 rounded-full bg-lime-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
+                        </div>
                     </div>
                 </div>
             </div>
-
         </div>
+
     </div>
 
     <script>
@@ -213,19 +230,55 @@
         let currentDrillPoints = [];
         let toastTimeout;
 
+        function setTheme(themeName) {
+            document.body.className = `bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans relative overflow-x-hidden transition-colors duration-300 theme-${themeName}`;
+            localStorage.setItem('appTheme', themeName);
+        }
+
+        function toggleSection(sectionId, chevronId) {
+            const section = document.getElementById(sectionId);
+            const chevron = document.getElementById(chevronId);
+            const isHidden = section.classList.contains('hidden');
+            
+            if (isHidden) {
+                section.classList.remove('hidden');
+                chevron.classList.add('open');
+            } else {
+                section.classList.add('hidden');
+                chevron.classList.remove('open');
+            }
+            
+            localStorage.setItem(`toggle_${sectionId}`, !isHidden);
+        }
+
+        function loadToggleState(sectionId, chevronId, defaultHidden) {
+            const state = localStorage.getItem(`toggle_${sectionId}`);
+            const section = document.getElementById(sectionId);
+            const chevron = document.getElementById(chevronId);
+            
+            const shouldHide = state === null ? defaultHidden : state === 'true';
+            
+            if (shouldHide) {
+                section.classList.add('hidden');
+                chevron.classList.remove('open');
+            } else {
+                section.classList.remove('hidden');
+                chevron.classList.add('open');
+            }
+        }
+
         // Load & Migrate old data
         function loadGrammar() {
             const stored = JSON.parse(localStorage.getItem('japaneseGrammar2')) || [];
             if (stored.length > 0) {
                 grammarPoints = stored;
             } else {
-                // Check for old v1 data and migrate
                 const oldStored = JSON.parse(localStorage.getItem('japaneseGrammar')) || [];
                 if (oldStored.length > 0) {
                     grammarPoints = oldStored.map(str => {
                         return { jp: str, en: "No translation" };
                     });
-                    saveGrammar(); // save in new format
+                    saveGrammar();
                 }
             }
             renderGrammarList();
@@ -237,48 +290,21 @@
             
             const showEn = localStorage.getItem('showEnglish');
             if (showEn !== null) document.getElementById('showEnglish').checked = showEn === 'true';
-
-            document.getElementById('themeSelect').value = localStorage.getItem('appTheme') || 'default';
             
-            restoreSectionState('settingsContent', 'settingsChevron', 'settingsOpen', false);
-            restoreSectionState('genkiContent', 'genkiChevron', 'genkiOpen', false); // Start closed
-            restoreSectionState('knownContent', 'knownChevron', 'knownOpen', true);
+            const savedTheme = localStorage.getItem('appTheme') || 'default';
+            setTheme(savedTheme);
+
+            loadToggleState('grammarSection', 'grammarChevron', false);
+            loadToggleState('genkiSection', 'genkiChevron', true);
+            loadToggleState('settingsSection', 'settingsChevron', true);
 
             loadGrammar();
         };
 
-        function toggleSection(contentId, chevronId, storageKey) {
-            const content = document.getElementById(contentId);
-            const chevron = document.getElementById(chevronId);
-            
-            content.classList.toggle('hidden');
-            chevron.classList.toggle('-rotate-90');
-            
-            const isOpen = !content.classList.contains('hidden');
-            localStorage.setItem(storageKey, isOpen);
-        }
-
-        function restoreSectionState(contentId, chevronId, storageKey, defaultOpen) {
-            const stored = localStorage.getItem(storageKey);
-            const isOpen = stored !== null ? stored === 'true' : defaultOpen;
-            const content = document.getElementById(contentId);
-            const chevron = document.getElementById(chevronId);
-
-            if (!isOpen) {
-                content.classList.add('hidden');
-                chevron.classList.add('-rotate-90');
-            }
-        }
-
-        function changeTheme() {
-            localStorage.setItem('appTheme', document.getElementById('themeSelect').value);
-            window.location.reload(); // Reload immediately to apply Tailwind config
-        }
-
         function showToast(msg, type = 'error') {
             const toast = document.getElementById('toast');
             clearTimeout(toastTimeout);
-            toast.className = `fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 z-50 text-white font-bold ${type === 'error' ? 'bg-red-600' : 'bg-secondary-600'}`;
+            toast.className = `fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 z-50 text-white font-bold ${type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`;
             toast.innerText = msg;
             toast.classList.remove('translate-x-[150%]', 'opacity-0');
             toastTimeout = setTimeout(() => toast.classList.add('translate-x-[150%]', 'opacity-0'), 3000);
@@ -379,11 +405,11 @@
 
             currentDrillPoints.forEach(point => {
                 const badge = document.createElement('span');
-                badge.className = 'bg-primary-900 border border-primary-700 px-3 py-1 rounded-full text-sm font-medium shadow-sm flex flex-col items-center';
+                badge.className = 'bg-primaryDark border border-primary text-primaryLight px-3 py-1 rounded-full text-sm font-medium shadow-sm flex flex-col items-center';
                 
-                let html = `<span class="text-primary-100">${point.jp}</span>`;
+                let html = `<span>${point.jp}</span>`;
                 if (showEnglish) {
-                    html += `<span class="text-xs text-primary-300 opacity-80 mt-0.5">${point.en}</span>`;
+                    html += `<span class="text-xs opacity-80 mt-0.5">${point.en}</span>`;
                 }
                 
                 badge.innerHTML = html;
@@ -409,28 +435,36 @@
             const targetGrammarString = currentDrillPoints.map(p => `${p.jp} (${p.en})`).join(", ");
 
             const prompt = `
-            You are a strict but fair native Japanese language instructor.
-            The student has written a text attempting to use the following specific grammar points:
+            You are an encouraging Japanese tutor helping a student build confidence through deliberate grammar practice.
+            The student has written text attempting to use the following specific grammar points:
             [${targetGrammarString}]
 
             Student's text:
             "${text}"
 
-            CRITICAL INSTRUCTIONS:
-            - The student may submit a cohesive paragraph, or just a list of random disconnected sentences. Both are entirely acceptable. 
-            - Do not penalize them for a lack of narrative flow or context between sentences.
-            - Only judge the grammatical accuracy of the sentences themselves, particle usage, and correct application of the requested grammar points.
+            EVALUATION RULES:
+            1. ISOLATED SENTENCES: The student may submit multiple independent example sentences separated by line breaks. Evaluate each sentence as a completely isolated test case.
+            2. NO NARRATIVE/CONTEXT: Do NOT expect or require sentences to link contextually, logically, or grammatically. Do NOT penalize for a lack of flow or cohesion between separate lines.
+            3. NO POLITENESS POLICE: Do NOT penalize for politeness/register mismatches (e.g., mixing です/ます with dictionary forms) between separate lines.
+            4. BINARY GRADING: If a requested grammar point is used correctly in ANY of the sentences, its status is 'Correct'. Do not require grammar points to be combined unless explicitly requested.
+
+            TONE RULES — these are mandatory, not suggestions:
+            - Write as if speaking to a motivated adult learner, not grading an exam.
+            - For "general_feedback": lead with what was understood or attempted well, then address errors. Never open with a list of failures.
+            - For "notes": explain *why* something is incorrect and *what the correct pattern looks like*, not just that it's wrong. One sentence of explanation beats three of condemnation.
+            - Avoid words like "significant", "incorrect usage", "fails to", or "misuse". Prefer "needs adjustment", "try this instead", "almost — the particle here should be...".
+            - If a grammar point is correctly used, say something specific about *why* it works, not just "Correct."
 
             Evaluate the text. You MUST return your evaluation strictly as a JSON object with the following schema, and absolutely nothing else:
             {
                 "score": "A single letter grade (A, B, C, D, or F)",
-                "general_feedback": "Overall thoughts on accuracy and particle usage (ignore narrative flow).",
+                "general_feedback": "Start with genuine acknowledgment of what the student attempted, then constructive notes on accuracy and particle usage.",
                 "corrections": "The fully corrected version of the text.",
                 "breakdown": [
                     {
                         "grammar_point": "The grammar point being evaluated",
-                        "status": "Either 'Correct', 'Incorrect', or 'Missed'",
-                        "notes": "Specific feedback on how they used or failed to use this point."
+                        "status": "Must be EXACTLY one of: 'Correct', 'Incorrect', or 'Missed'. Do not invent other statuses.",
+                        "notes": "Explain what was done well OR explain the correct pattern and why the current usage needs adjustment. Be specific and instructive."
                     }
                 ]
             }
@@ -483,17 +517,24 @@
             if (data.breakdown && Array.isArray(data.breakdown)) {
                 data.breakdown.forEach(item => {
                     const li = document.createElement('li');
-                    li.className = 'bg-gray-900 p-3 rounded border-l-4 ' + 
-                        (item.status === 'Correct' ? 'border-secondary-500' : 
-                         item.status === 'Missed' ? 'border-yellow-500' : 'border-red-500');
+                    
+                    let borderColor = 'border-red-500';
+                    let badgeColor = 'bg-red-900/50 text-red-400';
+                    
+                    if (item.status === 'Correct') {
+                        borderColor = 'border-emerald-500';
+                        badgeColor = 'bg-emerald-900/50 text-emerald-400';
+                    } else if (item.status === 'Missed') {
+                        borderColor = 'border-yellow-500';
+                        badgeColor = 'bg-yellow-900/50 text-yellow-400';
+                    }
+                    
+                    li.className = `bg-gray-900 p-3 rounded border-l-4 ${borderColor}`;
                     
                     li.innerHTML = `
                         <div class="flex justify-between items-start mb-1">
                             <span class="font-bold text-gray-200">${item.grammar_point}</span>
-                            <span class="text-xs font-bold px-2 py-1 rounded uppercase ${
-                                item.status === 'Correct' ? 'bg-secondary-900/50 text-secondary-400' : 
-                                item.status === 'Missed' ? 'bg-yellow-900/50 text-yellow-400' : 'bg-red-900/50 text-red-400'
-                            }">${item.status}</span>
+                            <span class="text-xs font-bold px-2 py-1 rounded uppercase ${badgeColor}">${item.status}</span>
                         </div>
                         <p class="text-sm text-gray-400">${item.notes}</p>
                     `;
