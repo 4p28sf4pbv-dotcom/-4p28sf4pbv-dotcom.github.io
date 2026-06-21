@@ -11,35 +11,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: 'var(--color-primary)',
-                        primaryDark: 'var(--color-primary-dark)',
-                        primaryLight: 'var(--color-primary-light)',
-                        secondary: 'var(--color-secondary)',
-                        secondaryDark: 'var(--color-secondary-dark)',
-                        ink: 'var(--color-ink)',
-                        surface: 'var(--color-surface)',
-                        surfaceAlt: 'var(--color-surface-alt)',
-                        edge: 'var(--color-edge)',
-                        fg: 'var(--color-fg)',
-                        muted: 'var(--color-muted)',
-                    },
-                    fontFamily: {
-                        sans: ['"Zen Kaku Gothic New"', 'system-ui', 'sans-serif'],
-                        display: ['"Shippori Mincho"', 'Georgia', 'serif'],
-                    },
-                    borderRadius: {
-                        DEFAULT: '3px',
-                    },
-                }
-            }
-        }
-    </script>
+    <!-- Prebuilt Tailwind (no runtime CDN). Rebuild: npx tailwindcss@3 -c tailwind.config.js -i src/input.css -o tailwind.css --minify -->
+    <link href="tailwind.css" rel="stylesheet">
     <style>
         :root {
             /* Surfaces — warm sumi ink, not cold Material gray */
@@ -99,7 +72,7 @@
         .rule-accent { box-shadow: inset 3px 0 0 var(--color-primary); }
     </style>
 </head>
-<body class="bg-ink text-fg min-h-screen p-4 md:p-8 relative overflow-x-hidden transition-colors duration-300">
+<body class="font-sans bg-ink text-fg min-h-screen p-4 md:p-8 relative overflow-x-hidden transition-colors duration-300">
 
     <div id="toast" class="fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 translate-x-[150%] opacity-0 z-50 text-white font-bold"></div>
 
