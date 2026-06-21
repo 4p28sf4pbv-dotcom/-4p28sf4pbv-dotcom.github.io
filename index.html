@@ -8,6 +8,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Grammar Drill">
     <title>Disappointed Sensei</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -19,107 +22,149 @@
                         primaryLight: 'var(--color-primary-light)',
                         secondary: 'var(--color-secondary)',
                         secondaryDark: 'var(--color-secondary-dark)',
-                    }
+                        ink: 'var(--color-ink)',
+                        surface: 'var(--color-surface)',
+                        surfaceAlt: 'var(--color-surface-alt)',
+                        edge: 'var(--color-edge)',
+                        fg: 'var(--color-fg)',
+                        muted: 'var(--color-muted)',
+                    },
+                    fontFamily: {
+                        sans: ['"Zen Kaku Gothic New"', 'system-ui', 'sans-serif'],
+                        display: ['"Shippori Mincho"', 'Georgia', 'serif'],
+                    },
+                    borderRadius: {
+                        DEFAULT: '3px',
+                    },
                 }
             }
         }
     </script>
     <style>
         :root {
-            /* Default Indigo Theme */
-            --color-primary: #4f46e5;
-            --color-primary-dark: #4338ca;
-            --color-primary-light: #c7d2fe;
-            --color-secondary: #059669;
-            --color-secondary-dark: #047857;
+            /* Surfaces — warm sumi ink, not cold Material gray */
+            --color-ink: #14110f;
+            --color-surface: #1d1815;
+            --color-surface-alt: #262019;
+            --color-edge: #39312a;
+            --color-fg: #ece4d8;
+            --color-muted: #a79d8e;
+
+            /* Default — 朱 vermilion & sage */
+            --color-primary: #cf4636;
+            --color-primary-dark: #ad3729;
+            --color-primary-light: #f0c9c1;
+            --color-secondary: #7d9c84;
+            --color-secondary-dark: #5f7c66;
         }
-        
+
         .theme-crimson {
-            --color-primary: #e11d48; --color-primary-dark: #be123c; --color-primary-light: #fecdd3;
-            --color-secondary: #0ea5e9; --color-secondary-dark: #0369a1;
+            /* 紅 deep crimson & slate indigo */
+            --color-primary: #a8202f; --color-primary-dark: #861521; --color-primary-light: #e6b3b8;
+            --color-secondary: #4a7790; --color-secondary-dark: #355a70;
         }
-        
+
         .theme-amber {
-            --color-primary: #d97706; --color-primary-dark: #b45309; --color-primary-light: #fde68a;
-            --color-secondary: #7c3aed; --color-secondary-dark: #5b21b6;
+            /* 黄土 ochre & muted plum */
+            --color-primary: #bf8120; --color-primary-dark: #996414; --color-primary-light: #ecd6a4;
+            --color-secondary: #7d6499; --color-secondary-dark: #5e497a;
         }
-        
+
         .theme-sakura {
-            --color-primary: #db2777; --color-primary-dark: #be185d; --color-primary-light: #fbcfe8;
-            --color-secondary: #0d9488; --color-secondary-dark: #0f766e;
+            /* 桜 dusty sakura & celadon */
+            --color-primary: #c05a78; --color-primary-dark: #a3425e; --color-primary-light: #eecbd6;
+            --color-secondary: #5f8c84; --color-secondary-dark: #466b64;
         }
-        
+
         .theme-matcha {
-            --color-primary: #65a30d; --color-primary-dark: #4d7c0f; --color-primary-light: #d9f99d;
-            --color-secondary: #ea580c; --color-secondary-dark: #c2410c;
+            /* 抹茶 matcha & terracotta */
+            --color-primary: #7c8c3d; --color-primary-dark: #5f6d2d; --color-primary-light: #d2dba2;
+            --color-secondary: #b06032; --color-secondary-dark: #8a4a25;
         }
 
         ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #1f2937; }
-        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        ::-webkit-scrollbar-track { background: var(--color-ink); }
+        ::-webkit-scrollbar-thumb { background: var(--color-edge); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
         body { padding-top: env(safe-area-inset-top); }
-        
+
+        /* Selection in the brand accent */
+        ::selection { background: var(--color-primary); color: #fff; }
+
         /* Chevron Animation */
         .chevron { transition: transform 0.2s ease-in-out; }
         .chevron.open { transform: rotate(180deg); }
+
+        /* Faint vertical hairline accent on section headers */
+        .rule-accent { box-shadow: inset 3px 0 0 var(--color-primary); }
     </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans relative overflow-x-hidden transition-colors duration-300">
+<body class="bg-ink text-fg min-h-screen p-4 md:p-8 relative overflow-x-hidden transition-colors duration-300">
 
     <div id="toast" class="fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 translate-x-[150%] opacity-0 z-50 text-white font-bold"></div>
 
-    <div class="max-w-3xl mx-auto space-y-6 pb-12">
-        
-        <!-- Main Stage: Drill & Grading -->
-        <div class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-2xl font-bold text-primary">Current Drill</h2>
-                <button onclick="generateDrill()" class="bg-primary hover:bg-primaryDark px-4 py-2 rounded font-bold transition shadow text-white">Roll the Dice</button>
+    <div class="max-w-3xl mx-auto space-y-5 pb-16">
+
+        <!-- Masthead -->
+        <header class="flex items-baseline justify-between pt-2 pb-3 border-b border-edge mb-1">
+            <div class="flex items-baseline gap-3">
+                <span class="font-display text-3xl md:text-4xl text-primary leading-none">先生</span>
+                <div class="leading-tight">
+                    <h1 class="font-display text-xl md:text-2xl font-semibold tracking-tight">Disappointed Sensei</h1>
+                    <p class="text-xs text-muted tracking-wide uppercase">Deliberate grammar practice</p>
+                </div>
             </div>
-            
+        </header>
+
+        <!-- Main Stage: Drill & Grading -->
+        <div class="bg-surface p-6 rounded border border-edge">
+            <div class="flex justify-between items-center mb-6 rule-accent pl-4">
+                <h2 class="font-display text-2xl font-semibold text-fg">Current Drill</h2>
+                <button onclick="generateDrill()" class="bg-primary hover:bg-primaryDark px-4 py-2 rounded font-bold tracking-wide transition text-white">Roll the Dice</button>
+            </div>
+
             <!-- Injected Controls -->
-            <div class="flex gap-4 mb-4 bg-gray-900/50 p-3 rounded border border-gray-700">
+            <div class="flex gap-5 mb-5 bg-surfaceAlt p-3 rounded border border-edge">
                 <div class="flex items-center gap-2">
-                    <label class="text-sm font-medium text-gray-300">Amount:</label>
-                    <input type="number" id="pointCount" class="w-16 bg-gray-700 border border-gray-600 rounded p-1 text-sm focus:outline-none focus:border-primary text-center" value="3" min="1" max="10" onchange="saveConfig()">
+                    <label class="text-sm font-medium text-muted">Amount</label>
+                    <input type="number" id="pointCount" class="w-16 bg-ink border border-edge rounded p-1 text-sm focus:outline-none focus:border-primary text-center" value="3" min="1" max="10" onchange="saveConfig()">
                 </div>
                 <div class="flex items-center">
                     <label class="flex items-center space-x-2 cursor-pointer">
-                        <input type="checkbox" id="showEnglish" class="form-checkbox text-primary rounded bg-gray-700 border-gray-600 h-4 w-4" onchange="saveConfig()" checked>
-                        <span class="text-sm font-medium text-gray-300">Show English</span>
+                        <input type="checkbox" id="showEnglish" class="accent-primary rounded bg-ink border-edge h-4 w-4" onchange="saveConfig()" checked>
+                        <span class="text-sm font-medium text-muted">Show English</span>
                     </label>
                 </div>
             </div>
 
-            <div id="activePoints" class="flex flex-wrap gap-2 mb-6 min-h-[40px] items-center text-gray-400 italic">
-                Click "Roll the Dice" to get your grammar targets.
+            <div id="activePoints" class="flex flex-wrap gap-2 mb-6 min-h-[40px] items-center text-muted italic">
+                Roll the dice to draw your grammar targets.
             </div>
 
-            <textarea id="userInput" class="w-full bg-gray-700 border border-gray-600 rounded p-4 h-48 focus:outline-none focus:border-primary text-lg resize-none mb-4 placeholder-gray-500" placeholder="Write a paragraph, or just random disconnected sentences. The AI doesn't care about the plot..."></textarea>
-            
-            <button id="submitBtn" onclick="gradeSubmission()" class="w-full bg-secondary hover:bg-secondaryDark text-white px-4 py-3 rounded font-bold text-lg transition shadow disabled:opacity-50 disabled:cursor-not-allowed">Submit for Grading</button>
+            <textarea id="userInput" class="w-full bg-ink border border-edge rounded p-4 h-48 focus:outline-none focus:border-primary text-lg leading-relaxed resize-none mb-4 placeholder-muted" placeholder="Write a paragraph, or just random disconnected sentences. The AI doesn't care about the plot..."></textarea>
+
+            <button id="submitBtn" onclick="gradeSubmission()" class="w-full bg-secondary hover:bg-secondaryDark text-white px-4 py-3 rounded font-bold text-lg tracking-wide transition disabled:opacity-50 disabled:cursor-not-allowed">Submit for Grading</button>
         </div>
 
         <!-- Feedback Panel -->
-        <div id="feedbackPanel" class="bg-gray-800 p-6 rounded-lg shadow-lg border border-gray-700 hidden">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold text-secondary">Grading Results</h2>
-                <span id="scoreBadge" class="text-2xl font-black px-3 py-1 bg-gray-900 rounded border border-gray-700">A</span>
+        <div id="feedbackPanel" class="bg-surface p-6 rounded border border-edge hidden">
+            <div class="flex justify-between items-center mb-5 rule-accent pl-4">
+                <h2 class="font-display text-xl font-semibold text-fg">Grading Results</h2>
+                <span id="scoreBadge" class="font-display text-2xl font-bold px-4 py-1 bg-ink rounded border border-edge text-primary">A</span>
             </div>
 
             <div class="mb-6">
-                <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">General Feedback</h3>
-                <p id="generalFeedback" class="text-gray-200 leading-relaxed"></p>
+                <h3 class="text-xs font-bold text-muted uppercase tracking-[0.15em] mb-2">General Feedback</h3>
+                <p id="generalFeedback" class="text-fg leading-relaxed"></p>
             </div>
 
             <div class="mb-6">
-                <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">Corrected Text</h3>
-                <div id="correctedText" class="bg-gray-900 p-4 rounded text-secondary font-medium whitespace-pre-wrap"></div>
+                <h3 class="text-xs font-bold text-muted uppercase tracking-[0.15em] mb-2">Corrected Text</h3>
+                <div id="correctedText" class="bg-ink p-4 rounded border border-edge text-secondary font-medium leading-relaxed whitespace-pre-wrap"></div>
             </div>
 
             <div>
-                <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">Grammar Breakdown</h3>
+                <h3 class="text-xs font-bold text-muted uppercase tracking-[0.15em] mb-2">Grammar Breakdown</h3>
                 <ul id="grammarBreakdown" class="space-y-3">
                     <!-- Dynamically populated -->
                 </ul>
@@ -127,22 +172,22 @@
         </div>
 
         <!-- Known Grammar Section -->
-        <div class="bg-gray-800 rounded-lg shadow-lg border border-gray-700 overflow-hidden">
-            <button onclick="toggleSection('grammarSection', 'grammarChevron')" class="w-full p-6 flex justify-between items-center hover:bg-gray-700/50 transition">
-                <h2 class="text-xl font-bold text-primary">Known Grammar</h2>
-                <svg id="grammarChevron" class="chevron w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        <div class="bg-surface rounded border border-edge overflow-hidden">
+            <button onclick="toggleSection('grammarSection', 'grammarChevron')" class="w-full p-5 flex justify-between items-center hover:bg-surfaceAlt transition">
+                <h2 class="font-display text-xl font-semibold text-fg">Known Grammar</h2>
+                <svg id="grammarChevron" class="chevron w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
             
-            <div id="grammarSection" class="p-6 pt-0 border-t border-gray-700">
+            <div id="grammarSection" class="p-6 pt-0 border-t border-edge">
                 <div class="flex justify-end mb-4 mt-4">
-                    <button onclick="clearAllGrammar()" class="text-xs text-red-400 hover:text-red-300 underline">Clear All</button>
+                    <button onclick="clearAllGrammar()" class="text-xs text-muted hover:text-primary underline underline-offset-2 transition">Clear All</button>
                 </div>
                 
                 <div class="mb-4 flex gap-2">
-                    <input type="text" id="newGrammarJp" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="JP (e.g. 〜てみる)">
-                    <input type="text" id="newGrammarEn" class="w-1/2 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="EN (e.g. to try)">
+                    <input type="text" id="newGrammarJp" class="w-1/2 bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="JP (e.g. 〜てみる)">
+                    <input type="text" id="newGrammarEn" class="w-1/2 bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="EN (e.g. to try)">
                 </div>
-                <button onclick="addCustomGrammar()" class="w-full bg-gray-700 hover:bg-gray-600 border border-gray-600 px-3 py-2 rounded text-sm font-bold transition mb-4">Add Custom Point</button>
+                <button onclick="addCustomGrammar()" class="w-full bg-surfaceAlt hover:bg-edge border border-edge px-3 py-2 rounded text-sm font-bold transition mb-4">Add Custom Point</button>
                 
                 <div id="grammarList" class="space-y-2 max-h-64 overflow-y-auto pr-2">
                     <!-- Dynamically populated -->
@@ -151,15 +196,15 @@
         </div>
 
         <!-- Add Genki Grammar Section -->
-        <div class="bg-gray-800 rounded-lg shadow-lg border border-gray-700 overflow-hidden">
-            <button onclick="toggleSection('genkiSection', 'genkiChevron')" class="w-full p-6 flex justify-between items-center hover:bg-gray-700/50 transition">
-                <h2 class="text-xl font-bold text-primary">Add Genki Grammar</h2>
-                <svg id="genkiChevron" class="chevron w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        <div class="bg-surface rounded border border-edge overflow-hidden">
+            <button onclick="toggleSection('genkiSection', 'genkiChevron')" class="w-full p-5 flex justify-between items-center hover:bg-surfaceAlt transition">
+                <h2 class="font-display text-xl font-semibold text-fg">Add Genki Grammar</h2>
+                <svg id="genkiChevron" class="chevron w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
             
-            <div id="genkiSection" class="p-6 pt-0 border-t border-gray-700 hidden">
+            <div id="genkiSection" class="p-6 pt-0 border-t border-edge hidden">
                 <div class="flex gap-2 mt-4">
-                    <select id="genkiSelect" class="flex-1 bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary">
+                    <select id="genkiSelect" class="flex-1 bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary">
                         <option value="1">Chapter 1</option>
                         <option value="2">Chapter 2</option>
                         <option value="3">Chapter 3</option>
@@ -173,33 +218,33 @@
                         <option value="11">Chapter 11</option>
                         <option value="12">Chapter 12</option>
                     </select>
-                    <button onclick="importGenki()" class="bg-primary hover:bg-primaryDark text-white px-3 py-2 rounded text-sm font-bold transition">Import</button>
+                    <button onclick="importGenki()" class="bg-primary hover:bg-primaryDark text-white px-4 py-2 rounded text-sm font-bold tracking-wide transition">Import</button>
                 </div>
             </div>
         </div>
 
         <!-- App Settings Section -->
-        <div class="bg-gray-800 rounded-lg shadow-lg border border-gray-700 overflow-hidden">
-            <button onclick="toggleSection('settingsSection', 'settingsChevron')" class="w-full p-6 flex justify-between items-center hover:bg-gray-700/50 transition">
-                <h2 class="text-xl font-bold text-primary">App Settings</h2>
-                <svg id="settingsChevron" class="chevron w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+        <div class="bg-surface rounded border border-edge overflow-hidden">
+            <button onclick="toggleSection('settingsSection', 'settingsChevron')" class="w-full p-5 flex justify-between items-center hover:bg-surfaceAlt transition">
+                <h2 class="font-display text-xl font-semibold text-fg">App Settings</h2>
+                <svg id="settingsChevron" class="chevron w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
             
-            <div id="settingsSection" class="p-6 pt-0 border-t border-gray-700 hidden">
+            <div id="settingsSection" class="p-6 pt-0 border-t border-edge hidden">
                 <div class="space-y-6 mt-4">
                     <div>
-                        <label class="block text-sm font-medium mb-1">Mistral API Key</label>
-                        <input type="password" id="apiKey" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="sk-..." onchange="saveConfig()">
+                        <label class="block text-sm font-medium text-muted mb-1">Mistral API Key</label>
+                        <input type="password" id="apiKey" class="w-full bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="sk-..." onchange="saveConfig()">
                     </div>
                     
                     <div>
-                        <label class="block text-sm font-medium mb-2">Color Theme</label>
-                        <div class="flex gap-2">
-                            <button onclick="setTheme('default')" class="w-8 h-8 rounded-full bg-indigo-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
-                            <button onclick="setTheme('crimson')" class="w-8 h-8 rounded-full bg-rose-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
-                            <button onclick="setTheme('amber')" class="w-8 h-8 rounded-full bg-amber-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
-                            <button onclick="setTheme('sakura')" class="w-8 h-8 rounded-full bg-pink-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
-                            <button onclick="setTheme('matcha')" class="w-8 h-8 rounded-full bg-lime-600 border-2 border-gray-700 hover:scale-110 transition focus:outline-none"></button>
+                        <label class="block text-sm font-medium text-muted mb-2">Color Theme</label>
+                        <div class="flex gap-3">
+                            <button onclick="setTheme('default')" title="Vermilion" class="w-9 h-9 rounded-sm border border-edge hover:border-fg transition focus:outline-none" style="background:#cf4636"></button>
+                            <button onclick="setTheme('crimson')" title="Crimson" class="w-9 h-9 rounded-sm border border-edge hover:border-fg transition focus:outline-none" style="background:#a8202f"></button>
+                            <button onclick="setTheme('amber')" title="Ochre" class="w-9 h-9 rounded-sm border border-edge hover:border-fg transition focus:outline-none" style="background:#bf8120"></button>
+                            <button onclick="setTheme('sakura')" title="Sakura" class="w-9 h-9 rounded-sm border border-edge hover:border-fg transition focus:outline-none" style="background:#c05a78"></button>
+                            <button onclick="setTheme('matcha')" title="Matcha" class="w-9 h-9 rounded-sm border border-edge hover:border-fg transition focus:outline-none" style="background:#7c8c3d"></button>
                         </div>
                     </div>
                 </div>
@@ -231,7 +276,7 @@
         let toastTimeout;
 
         function setTheme(themeName) {
-            document.body.className = `bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans relative overflow-x-hidden transition-colors duration-300 theme-${themeName}`;
+            document.body.className = `bg-ink text-fg min-h-screen p-4 md:p-8 relative overflow-x-hidden transition-colors duration-300 theme-${themeName}`;
             localStorage.setItem('appTheme', themeName);
         }
 
@@ -304,7 +349,7 @@
         function showToast(msg, type = 'error') {
             const toast = document.getElementById('toast');
             clearTimeout(toastTimeout);
-            toast.className = `fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 z-50 text-white font-bold ${type === 'error' ? 'bg-red-600' : 'bg-emerald-600'}`;
+            toast.className = `fixed top-4 right-4 max-w-sm w-full p-4 rounded shadow-lg transform transition-all duration-300 z-50 text-white font-bold border ${type === 'error' ? 'bg-primary border-primaryDark' : 'bg-secondary border-secondaryDark'}`;
             toast.innerText = msg;
             toast.classList.remove('translate-x-[150%]', 'opacity-0');
             toastTimeout = setTimeout(() => toast.classList.add('translate-x-[150%]', 'opacity-0'), 3000);
@@ -377,13 +422,13 @@
             list.innerHTML = '';
             grammarPoints.forEach((point, i) => {
                 const item = document.createElement('div');
-                item.className = 'flex justify-between items-center bg-gray-700 p-2 rounded text-sm';
+                item.className = 'flex justify-between items-center bg-ink border border-edge p-2.5 rounded text-sm';
                 item.innerHTML = `
                     <div class="flex flex-col min-w-0 pr-2">
-                        <span class="font-bold truncate text-gray-200">${point.jp}</span>
-                        <span class="text-xs text-gray-400 truncate">${point.en}</span>
+                        <span class="font-bold truncate text-fg">${point.jp}</span>
+                        <span class="text-xs text-muted truncate">${point.en}</span>
                     </div>
-                    <button onclick="removeGrammar(${i})" class="text-red-400 hover:text-red-300 font-bold px-3 py-1 bg-gray-800 rounded">&times;</button>
+                    <button onclick="removeGrammar(${i})" class="text-muted hover:text-primary font-bold px-3 py-1 bg-surfaceAlt rounded transition">&times;</button>
                 `;
                 list.appendChild(item);
             });
@@ -401,11 +446,11 @@
 
             const container = document.getElementById('activePoints');
             container.innerHTML = '';
-            container.classList.remove('text-gray-400', 'italic');
+            container.classList.remove('text-muted', 'italic');
 
             currentDrillPoints.forEach(point => {
                 const badge = document.createElement('span');
-                badge.className = 'bg-primaryDark border border-primary text-primaryLight px-3 py-1 rounded-full text-sm font-medium shadow-sm flex flex-col items-center';
+                badge.className = 'bg-surfaceAlt border-l-2 border-primary text-primaryLight px-3 py-1.5 rounded-sm text-sm font-medium flex flex-col items-start';
                 
                 let html = `<span>${point.jp}</span>`;
                 if (showEnglish) {
@@ -529,14 +574,14 @@
                         badgeColor = 'bg-yellow-900/50 text-yellow-400';
                     }
                     
-                    li.className = `bg-gray-900 p-3 rounded border-l-4 ${borderColor}`;
+                    li.className = `bg-ink border border-edge p-3 rounded border-l-4 ${borderColor}`;
                     
                     li.innerHTML = `
                         <div class="flex justify-between items-start mb-1">
-                            <span class="font-bold text-gray-200">${item.grammar_point}</span>
-                            <span class="text-xs font-bold px-2 py-1 rounded uppercase ${badgeColor}">${item.status}</span>
+                            <span class="font-bold text-fg">${item.grammar_point}</span>
+                            <span class="text-xs font-bold px-2 py-1 rounded uppercase tracking-wide ${badgeColor}">${item.status}</span>
                         </div>
-                        <p class="text-sm text-gray-400">${item.notes}</p>
+                        <p class="text-sm text-muted">${item.notes}</p>
                     `;
                     breakdownList.appendChild(li);
                 });
