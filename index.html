@@ -179,9 +179,14 @@
             </button>
             
             <div id="grammarSection" class="p-6 pt-0 border-t border-edge">
-                <div class="flex justify-end mb-4 mt-4">
+                <div class="flex justify-between items-center mb-4 mt-4">
+                    <div class="flex gap-4">
+                        <button onclick="exportGrammar()" class="text-xs text-muted hover:text-secondary underline underline-offset-2 transition">Export</button>
+                        <button onclick="document.getElementById('importFile').click()" class="text-xs text-muted hover:text-secondary underline underline-offset-2 transition">Import</button>
+                    </div>
                     <button onclick="clearAllGrammar()" class="text-xs text-muted hover:text-primary underline underline-offset-2 transition">Clear All</button>
                 </div>
+                <input type="file" id="importFile" accept="application/json,.json" class="hidden" onchange="importGrammarFile(event)">
                 
                 <div class="mb-4 flex gap-2">
                     <input type="text" id="newGrammarJp" class="w-1/2 bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="JP (e.g. 〜てみる)">
@@ -276,7 +281,9 @@
         let toastTimeout;
 
         function setTheme(themeName) {
-            document.body.className = `bg-ink text-fg min-h-screen p-4 md:p-8 relative overflow-x-hidden transition-colors duration-300 theme-${themeName}`;
+            const themes = ['default', 'crimson', 'amber', 'sakura', 'matcha'];
+            document.body.classList.remove(...themes.map(t => `theme-${t}`));
+            document.body.classList.add(`theme-${themeName}`);
             localStorage.setItem('appTheme', themeName);
         }
 
@@ -312,17 +319,36 @@
             }
         }
 
+        // Safely parse JSON from storage; never let a corrupt value brick the app.
+        function safeParse(raw, fallback) {
+            if (!raw) return fallback;
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                console.warn('Ignoring corrupt stored value:', e);
+                return fallback;
+            }
+        }
+
+        // Normalise an arbitrary parsed value into a clean array of {jp, en} points.
+        function sanitizePoints(arr) {
+            if (!Array.isArray(arr)) return [];
+            return arr
+                .filter(p => p && typeof p.jp === 'string' && p.jp.trim())
+                .map(p => ({ jp: String(p.jp).trim(), en: (typeof p.en === 'string' && p.en.trim()) ? String(p.en).trim() : 'No translation' }));
+        }
+
         // Load & Migrate old data
         function loadGrammar() {
-            const stored = JSON.parse(localStorage.getItem('japaneseGrammar2')) || [];
+            const stored = sanitizePoints(safeParse(localStorage.getItem('japaneseGrammar2'), []));
             if (stored.length > 0) {
                 grammarPoints = stored;
             } else {
-                const oldStored = JSON.parse(localStorage.getItem('japaneseGrammar')) || [];
-                if (oldStored.length > 0) {
-                    grammarPoints = oldStored.map(str => {
-                        return { jp: str, en: "No translation" };
-                    });
+                const oldStored = safeParse(localStorage.getItem('japaneseGrammar'), []);
+                if (Array.isArray(oldStored) && oldStored.length > 0) {
+                    grammarPoints = oldStored
+                        .filter(str => typeof str === 'string' && str.trim())
+                        .map(str => ({ jp: str.trim(), en: "No translation" }));
                     saveGrammar();
                 }
             }
@@ -330,20 +356,25 @@
         }
 
         window.onload = () => {
-            document.getElementById('apiKey').value = localStorage.getItem('mistralApiKey') || '';
-            document.getElementById('pointCount').value = localStorage.getItem('pointCount') || '3';
-            
-            const showEn = localStorage.getItem('showEnglish');
-            if (showEn !== null) document.getElementById('showEnglish').checked = showEn === 'true';
-            
-            const savedTheme = localStorage.getItem('appTheme') || 'default';
-            setTheme(savedTheme);
+            try {
+                document.getElementById('apiKey').value = localStorage.getItem('mistralApiKey') || '';
+                document.getElementById('pointCount').value = localStorage.getItem('pointCount') || '3';
 
-            loadToggleState('grammarSection', 'grammarChevron', false);
-            loadToggleState('genkiSection', 'genkiChevron', true);
-            loadToggleState('settingsSection', 'settingsChevron', true);
+                const showEn = localStorage.getItem('showEnglish');
+                if (showEn !== null) document.getElementById('showEnglish').checked = showEn === 'true';
 
-            loadGrammar();
+                const savedTheme = localStorage.getItem('appTheme') || 'default';
+                setTheme(savedTheme);
+
+                loadToggleState('grammarSection', 'grammarChevron', false);
+                loadToggleState('genkiSection', 'genkiChevron', true);
+                loadToggleState('settingsSection', 'settingsChevron', true);
+
+                loadGrammar();
+            } catch (e) {
+                console.error('Startup failed:', e);
+                showToast('Something went wrong loading saved data — starting fresh.');
+            }
         };
 
         function showToast(msg, type = 'error') {
@@ -417,32 +448,104 @@
             }
         }
 
+        function exportGrammar() {
+            if (grammarPoints.length === 0) return showToast("Nothing to export yet.");
+            const payload = {
+                app: "disappointed-sensei",
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                grammarPoints
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const stamp = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `disappointed-sensei-grammar-${stamp}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${grammarPoints.length} points.`, "success");
+        }
+
+        function importGrammarFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const parsed = safeParse(reader.result, null);
+                // Accept either {grammarPoints: [...]} or a bare [...] array.
+                const incoming = sanitizePoints(Array.isArray(parsed) ? parsed : (parsed && parsed.grammarPoints));
+                if (incoming.length === 0) {
+                    showToast("Couldn't find any valid grammar points in that file.");
+                } else {
+                    let added = 0;
+                    incoming.forEach(p => {
+                        if (!grammarPoints.some(existing => existing.jp === p.jp)) {
+                            grammarPoints.push(p);
+                            added++;
+                        }
+                    });
+                    saveGrammar();
+                    showToast(added > 0 ? `Imported ${added} new point${added === 1 ? '' : 's'}.` : "All points were already in your list.", "success");
+                }
+                event.target.value = '';
+            };
+            reader.onerror = () => {
+                showToast("Couldn't read that file.");
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
         function renderGrammarList() {
             const list = document.getElementById('grammarList');
             list.innerHTML = '';
             grammarPoints.forEach((point, i) => {
                 const item = document.createElement('div');
                 item.className = 'flex justify-between items-center bg-ink border border-edge p-2.5 rounded text-sm';
-                item.innerHTML = `
-                    <div class="flex flex-col min-w-0 pr-2">
-                        <span class="font-bold truncate text-fg">${point.jp}</span>
-                        <span class="text-xs text-muted truncate">${point.en}</span>
-                    </div>
-                    <button onclick="removeGrammar(${i})" class="text-muted hover:text-primary font-bold px-3 py-1 bg-surfaceAlt rounded transition">&times;</button>
-                `;
+
+                const textWrap = document.createElement('div');
+                textWrap.className = 'flex flex-col min-w-0 pr-2';
+
+                const jp = document.createElement('span');
+                jp.className = 'font-bold truncate text-fg';
+                jp.textContent = point.jp;
+
+                const en = document.createElement('span');
+                en.className = 'text-xs text-muted truncate';
+                en.textContent = point.en;
+
+                textWrap.append(jp, en);
+
+                const btn = document.createElement('button');
+                btn.className = 'text-muted hover:text-primary font-bold px-3 py-1 bg-surfaceAlt rounded transition';
+                btn.innerHTML = '&times;';
+                btn.addEventListener('click', () => removeGrammar(i));
+
+                item.append(textWrap, btn);
                 list.appendChild(item);
             });
         }
 
+        // Unbiased Fisher–Yates shuffle (Array.sort with a random comparator is biased).
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
         function generateDrill() {
             if (grammarPoints.length === 0) return showToast("Add some grammar points first.");
-            
-            let count = parseInt(document.getElementById('pointCount').value);
+
+            let count = parseInt(document.getElementById('pointCount').value, 10);
+            if (isNaN(count) || count < 1) count = 1;
             if (count > grammarPoints.length) count = grammarPoints.length;
 
             const showEnglish = document.getElementById('showEnglish').checked;
-            const shuffled = [...grammarPoints].sort(() => 0.5 - Math.random());
-            currentDrillPoints = shuffled.slice(0, count);
+            currentDrillPoints = shuffle(grammarPoints).slice(0, count);
 
             const container = document.getElementById('activePoints');
             container.innerHTML = '';
@@ -451,13 +554,18 @@
             currentDrillPoints.forEach(point => {
                 const badge = document.createElement('span');
                 badge.className = 'bg-surfaceAlt border-l-2 border-primary text-primaryLight px-3 py-1.5 rounded-sm text-sm font-medium flex flex-col items-start';
-                
-                let html = `<span>${point.jp}</span>`;
+
+                const jp = document.createElement('span');
+                jp.textContent = point.jp;
+                badge.appendChild(jp);
+
                 if (showEnglish) {
-                    html += `<span class="text-xs opacity-80 mt-0.5">${point.en}</span>`;
+                    const en = document.createElement('span');
+                    en.className = 'text-xs opacity-80 mt-0.5';
+                    en.textContent = point.en;
+                    badge.appendChild(en);
                 }
-                
-                badge.innerHTML = html;
+
                 container.appendChild(badge);
             });
 
@@ -480,8 +588,9 @@
             const targetGrammarString = currentDrillPoints.map(p => `${p.jp} (${p.en})`).join(", ");
 
             const prompt = `
-            You are an encouraging Japanese tutor helping a student build confidence through deliberate grammar practice.
-            The student has written text attempting to use the following specific grammar points:
+            You are a calm, knowledgeable Japanese tutor reviewing a student's deliberate grammar practice. Treat the student as a capable peer: be accurate and direct, neither harsh nor flattering.
+
+            The student attempted to use these specific grammar points:
             [${targetGrammarString}]
 
             Student's text:
@@ -491,25 +600,36 @@
             1. ISOLATED SENTENCES: The student may submit multiple independent example sentences separated by line breaks. Evaluate each sentence as a completely isolated test case.
             2. NO NARRATIVE/CONTEXT: Do NOT expect or require sentences to link contextually, logically, or grammatically. Do NOT penalize for a lack of flow or cohesion between separate lines.
             3. NO POLITENESS POLICE: Do NOT penalize for politeness/register mismatches (e.g., mixing です/ます with dictionary forms) between separate lines.
-            4. BINARY GRADING: If a requested grammar point is used correctly in ANY of the sentences, its status is 'Correct'. Do not require grammar points to be combined unless explicitly requested.
+            4. TARGET GRAMMAR IS PRIMARY: If a requested grammar point is used correctly in ANY of the sentences, its status is 'Correct'. Do not require grammar points to be combined unless explicitly requested. Incidental mistakes elsewhere (a stray particle, a kanji typo) do NOT make a correctly-used target point 'Incorrect'.
 
-            TONE RULES — these are mandatory, not suggestions:
-            - Write as if speaking to a motivated adult learner, not grading an exam.
-            - For "general_feedback": lead with what was understood or attempted well, then address errors. Never open with a list of failures.
-            - For "notes": explain *why* something is incorrect and *what the correct pattern looks like*, not just that it's wrong. One sentence of explanation beats three of condemnation.
-            - Avoid words like "significant", "incorrect usage", "fails to", or "misuse". Prefer "needs adjustment", "try this instead", "almost — the particle here should be...".
-            - If a grammar point is correctly used, say something specific about *why* it works, not just "Correct."
+            SCORING RUBRIC — base "score" ONLY on how well the target grammar points were used:
+            - A: every target point used correctly and naturally.
+            - B: every target point used correctly, with a minor natural-ness or particle slip.
+            - C: most target points correct; one clear error in a target point.
+            - D: about half the target points correct.
+            - F: few or no target points used correctly, or most were missed entirely.
+            Do not inflate the grade to be nice, and do not deflate it for small incidental errors outside the target points.
 
-            Evaluate the text. You MUST return your evaluation strictly as a JSON object with the following schema, and absolutely nothing else:
+            CALIBRATION — avoid the two failure modes:
+            - Do NOT gush. No exclamation marks, no "Great job!", no emoji, no praise that isn't tied to a specific correct usage. If something is right, state plainly what makes it correct (e.g. "〜から correctly attaches to the plain form here to give a reason").
+            - Do NOT pile on. State each problem once, plainly, then immediately give the fix. Never restate the same error in different words. "needs adjustment" vagueness is unhelpful — name the actual error and show the correct form.
+            - Be proportional: a single particle mistake is a small note, not a paragraph.
+
+            CONTENT RULES:
+            - "general_feedback": 1–3 sentences. Briefly state the overall result, then point to the single most useful thing to work on next. Plain, factual, supportive-by-being-clear.
+            - "notes" (per point): one or two sentences. For correct usage, say specifically why it works. For an error, name what's wrong and show the corrected pattern. Limit yourself to the most impactful issue for that point — do not list every nitpick.
+            - "corrections": the fully corrected version of the text. If the text is already correct, return it unchanged.
+
+            You MUST return your evaluation strictly as a JSON object with the following schema, and absolutely nothing else:
             {
                 "score": "A single letter grade (A, B, C, D, or F)",
-                "general_feedback": "Start with genuine acknowledgment of what the student attempted, then constructive notes on accuracy and particle usage.",
+                "general_feedback": "1–3 plain sentences: overall result + the single most useful next focus.",
                 "corrections": "The fully corrected version of the text.",
                 "breakdown": [
                     {
                         "grammar_point": "The grammar point being evaluated",
                         "status": "Must be EXACTLY one of: 'Correct', 'Incorrect', or 'Missed'. Do not invent other statuses.",
-                        "notes": "Explain what was done well OR explain the correct pattern and why the current usage needs adjustment. Be specific and instructive."
+                        "notes": "Why it works (if correct) OR the error named plus the corrected pattern (if not). One or two sentences, most impactful issue only."
                     }
                 ]
             }
@@ -526,9 +646,10 @@
                         model: "mistral-large-latest",
                         response_format: { type: "json_object" },
                         messages: [
-                            { role: "system", content: "You are an expert grading API. Always respond in pure JSON." },
+                            { role: "system", content: "You are an expert Japanese grammar grading API. You write like a calm, knowledgeable peer: accurate, direct, and proportional — never flattering and never harsh. You always respond in pure JSON, with no text outside the JSON object." },
                             { role: "user", content: prompt }
-                        ]
+                        ],
+                        temperature: 0.3
                     })
                 });
 
@@ -562,10 +683,10 @@
             if (data.breakdown && Array.isArray(data.breakdown)) {
                 data.breakdown.forEach(item => {
                     const li = document.createElement('li');
-                    
+
                     let borderColor = 'border-red-500';
                     let badgeColor = 'bg-red-900/50 text-red-400';
-                    
+
                     if (item.status === 'Correct') {
                         borderColor = 'border-emerald-500';
                         badgeColor = 'bg-emerald-900/50 text-emerald-400';
@@ -573,16 +694,27 @@
                         borderColor = 'border-yellow-500';
                         badgeColor = 'bg-yellow-900/50 text-yellow-400';
                     }
-                    
+
                     li.className = `bg-ink border border-edge p-3 rounded border-l-4 ${borderColor}`;
-                    
-                    li.innerHTML = `
-                        <div class="flex justify-between items-start mb-1">
-                            <span class="font-bold text-fg">${item.grammar_point}</span>
-                            <span class="text-xs font-bold px-2 py-1 rounded uppercase tracking-wide ${badgeColor}">${item.status}</span>
-                        </div>
-                        <p class="text-sm text-muted">${item.notes}</p>
-                    `;
+
+                    const head = document.createElement('div');
+                    head.className = 'flex justify-between items-start mb-1';
+
+                    const gp = document.createElement('span');
+                    gp.className = 'font-bold text-fg';
+                    gp.textContent = item.grammar_point || '';
+
+                    const status = document.createElement('span');
+                    status.className = `text-xs font-bold px-2 py-1 rounded uppercase tracking-wide ${badgeColor}`;
+                    status.textContent = item.status || '';
+
+                    head.append(gp, status);
+
+                    const notes = document.createElement('p');
+                    notes.className = 'text-sm text-muted';
+                    notes.textContent = item.notes || '';
+
+                    li.append(head, notes);
                     breakdownList.appendChild(li);
                 });
             }
