@@ -271,6 +271,16 @@
                         <input type="password" id="apiKey" class="w-full bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="Your Mistral API key" onchange="saveConfig()">
                         <p class="text-xs text-muted mt-1">Stored only in this browser. Get one at console.mistral.ai.</p>
                     </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-muted mb-1">Model</label>
+                        <select id="mistralModel" class="w-full bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" onchange="saveConfig()">
+                            <option value="mistral-large-latest">mistral-large-latest (most accurate)</option>
+                            <option value="mistral-medium-latest">mistral-medium-latest</option>
+                            <option value="mistral-small-latest">mistral-small-latest (fastest/cheapest)</option>
+                        </select>
+                        <p class="text-xs text-muted mt-1">Large is best for Japanese conjugation checks. Smaller models confuse plain vs volitional more often.</p>
+                    </div>
                     
                     <div>
                         <label class="block text-sm font-medium text-muted mb-2">Color Theme</label>
@@ -411,6 +421,9 @@
                 const savedTone = localStorage.getItem('feedbackTone');
                 if (savedTone) document.getElementById('feedbackTone').value = savedTone;
 
+                const savedModel = localStorage.getItem('mistralModel');
+                if (savedModel) document.getElementById('mistralModel').value = savedModel;
+
                 const savedTheme = localStorage.getItem('appTheme') || 'default';
                 setTheme(savedTheme);
 
@@ -444,6 +457,11 @@
             localStorage.setItem('pointCount', document.getElementById('pointCount').value);
             localStorage.setItem('showEnglish', document.getElementById('showEnglish').checked);
             localStorage.setItem('feedbackTone', document.getElementById('feedbackTone').value);
+            localStorage.setItem('mistralModel', document.getElementById('mistralModel').value);
+        }
+
+        function getModel() {
+            return document.getElementById('mistralModel').value || 'mistral-large-latest';
         }
 
         function saveGrammar() {
@@ -711,6 +729,14 @@
             2. NO NARRATIVE/CONTEXT: Do NOT expect or require sentences to link contextually, logically, or grammatically. Do NOT penalize for a lack of flow or cohesion between separate lines.
             3. NO POLITENESS POLICE: Do NOT penalize for politeness/register mismatches (e.g., mixing です/ます with dictionary forms) between separate lines.
             4. TARGET GRAMMAR IS PRIMARY: If a requested grammar point is used correctly in ANY of the sentences, its status is 'Correct'. Do not require grammar points to be combined unless explicitly requested. Incidental mistakes elsewhere (a stray particle, a kanji typo) do NOT make a correctly-used target point 'Incorrect'.
+            5. VERIFY BEFORE 'Incorrect': Before marking any point 'Incorrect', you MUST identify the exact erroneous substring in the student's text. If the student's usage actually satisfies the grammar pattern, status is 'Correct' — even if you would phrase it differently. When genuinely unsure, choose 'Correct' and note an optional refinement; a false 'Incorrect' is worse than being lenient.
+            6. SPELLING IS NOT GRAMMAR: Katakana spelling (ピザ vs ピッザ), minor typos, and romanization never change a grammar status. Mention them only in "corrections" if at all — never as the reason for 'Incorrect'.
+
+            CONJUGATION ACCURACY — do not confuse these forms (a common model error):
+            - Dictionary/plain present: 食べる, 行く, 見る — this IS the plain form required before 〜と思います, 〜と言う, etc.
+            - Volitional: 食べよう, 行こう — ends in う/よう; NOT the same as plain 食べる.
+            - 〜と思います: the clause before と must be plain form (食べると思います ✓). If you see 食べる before と, that is correct plain form — do NOT call it volitional.
+            - Masu-form: 食べます — polite, not plain; only wrong if the pattern specifically requires plain form AND the student used ます before と.
 
             SCORING RUBRIC — base "score" ONLY on how well the target grammar points were used:
             - A: every target point used correctly and naturally.
@@ -754,13 +780,13 @@
                         'Authorization': `Bearer ${apiKey}`
                     },
                     body: JSON.stringify({
-                        model: "mistral-large-latest",
+                        model: getModel(),
                         response_format: { type: "json_object" },
                         messages: [
-                            { role: "system", content: "You are an expert Japanese grammar grading API. You write like a calm, knowledgeable peer: accurate, direct, and proportional — never flattering and never harsh. You always respond in pure JSON, with no text outside the JSON object." },
+                            { role: "system", content: "You are an expert Japanese grammar grading API. Accuracy is paramount: never mark a correct plain form as volitional, never invent errors, never downgrade grammar status for spelling. You write like a calm, knowledgeable peer: direct and proportional. You always respond in pure JSON, with no text outside the JSON object." },
                             { role: "user", content: prompt }
                         ],
-                        temperature: 0.3
+                        temperature: 0.1
                     })
                 });
 
@@ -776,7 +802,13 @@
 
                 // Seed a fresh conversation so the student can ask follow-ups with full context.
                 chatMessages = [
-                    { role: "system", content: "You are the same calm, knowledgeable Japanese tutor who just graded the student's practice. Answer their follow-up questions about your feedback clearly and concisely — a few sentences, with Japanese examples where helpful. Be direct and proportional, never flattering or harsh. Reply in plain prose (not JSON)." },
+                    { role: "system", content: `You are the same Japanese tutor who just graded the student's practice. Answer follow-up questions clearly — a few sentences, with Japanese examples where helpful. Be direct and proportional.
+
+DISPUTE RULES (critical):
+- If the student challenges a grading decision, re-read their ORIGINAL practice text (in the conversation below) character by character before responding.
+- If your original grading was wrong, say so plainly: "You're right — that was correct." Do NOT invent a replacement criticism (spelling, typos, particles) to avoid admitting the mistake.
+- Do not introduce new errors you did not flag in the original grading unless the student asks about something new.
+- Plain form (食べる) before 〜と思います is correct. Volitional (食べよう) is different — do not confuse them.` },
                     { role: "user", content: `My practice text was:\n"${text}"\n\nThe target grammar points were: [${targetGrammarString}]\n\nYour evaluation (as JSON) was:\n${rawContent}\n\nI may ask follow-up questions about this feedback.` },
                     { role: "assistant", content: "Understood — ask me anything about the feedback." }
                 ];
@@ -898,7 +930,7 @@
                         'Authorization': `Bearer ${apiKey}`
                     },
                     body: JSON.stringify({
-                        model: "mistral-large-latest",
+                        model: getModel(),
                         messages: chatMessages,
                         temperature: 0.3
                     })
