@@ -169,6 +169,18 @@
                     <!-- Dynamically populated -->
                 </ul>
             </div>
+
+            <!-- Follow-up Q&A -->
+            <div class="mt-6 pt-5 border-t border-edge">
+                <h3 class="text-xs font-bold text-muted uppercase tracking-[0.15em] mb-3">Ask a Follow-up</h3>
+                <div id="followUpThread" class="space-y-3 mb-3">
+                    <!-- Dynamically populated -->
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="followUpInput" class="flex-1 bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary placeholder-muted" placeholder="e.g. Why does が not work here?" onkeydown="if(event.key==='Enter')askFollowUp()">
+                    <button id="followUpBtn" onclick="askFollowUp()" class="bg-secondary hover:bg-secondaryDark text-white px-4 py-2 rounded text-sm font-bold tracking-wide transition disabled:opacity-50 disabled:cursor-not-allowed">Ask</button>
+                </div>
+            </div>
         </div>
 
         <!-- Known Grammar Section -->
@@ -279,6 +291,8 @@
         let grammarPoints = [];
         let currentDrillPoints = [];
         let toastTimeout;
+        // Conversation history for follow-up questions about the latest grading.
+        let chatMessages = null;
 
         function setTheme(themeName) {
             const themes = ['default', 'crimson', 'amber', 'sakura', 'matcha'];
@@ -571,6 +585,8 @@
 
             document.getElementById('userInput').value = '';
             document.getElementById('feedbackPanel').classList.add('hidden');
+            chatMessages = null;
+            resetFollowUp();
         }
 
         async function gradeSubmission() {
@@ -657,8 +673,18 @@
                 
                 if (data.error) throw new Error(data.error.message || "API Error");
 
-                const result = JSON.parse(data.choices[0].message.content);
+                const rawContent = data.choices[0].message.content;
+                const result = JSON.parse(rawContent);
                 renderFeedback(result);
+
+                // Seed a fresh conversation so the student can ask follow-ups with full context.
+                chatMessages = [
+                    { role: "system", content: "You are the same calm, knowledgeable Japanese tutor who just graded the student's practice. Answer their follow-up questions about your feedback clearly and concisely — a few sentences, with Japanese examples where helpful. Be direct and proportional, never flattering or harsh. Reply in plain prose (not JSON)." },
+                    { role: "user", content: `My practice text was:\n"${text}"\n\nThe target grammar points were: [${targetGrammarString}]\n\nYour evaluation (as JSON) was:\n${rawContent}\n\nI may ask follow-up questions about this feedback.` },
+                    { role: "assistant", content: "Understood — ask me anything about the feedback." }
+                ];
+                resetFollowUp();
+
                 showToast("Grading complete.", "success");
 
             } catch (error) {
@@ -717,6 +743,83 @@
                     li.append(head, notes);
                     breakdownList.appendChild(li);
                 });
+            }
+        }
+
+        function resetFollowUp() {
+            document.getElementById('followUpThread').innerHTML = '';
+            const input = document.getElementById('followUpInput');
+            if (input) input.value = '';
+        }
+
+        function addChatBubble(role, text) {
+            const thread = document.getElementById('followUpThread');
+            const wrap = document.createElement('div');
+            const isUser = role === 'user';
+            wrap.className = isUser
+                ? 'bg-surfaceAlt border-l-2 border-secondary rounded-sm p-3'
+                : 'bg-ink border border-edge rounded p-3';
+
+            const label = document.createElement('div');
+            label.className = `text-xs font-bold uppercase tracking-[0.15em] mb-1 ${isUser ? 'text-secondary' : 'text-muted'}`;
+            label.textContent = isUser ? 'You' : 'Sensei';
+
+            const body = document.createElement('p');
+            body.className = 'text-sm text-fg leading-relaxed whitespace-pre-wrap';
+            body.textContent = text;
+
+            wrap.append(label, body);
+            thread.appendChild(wrap);
+            return body;
+        }
+
+        async function askFollowUp() {
+            const apiKey = document.getElementById('apiKey').value;
+            const input = document.getElementById('followUpInput');
+            const btn = document.getElementById('followUpBtn');
+            const question = input.value.trim();
+
+            if (!chatMessages) return showToast("Grade something first, then ask away.");
+            if (!apiKey) return showToast("Please enter your Mistral API Key.");
+            if (!question) return showToast("Type a question first.");
+
+            addChatBubble('user', question);
+            input.value = '';
+            chatMessages.push({ role: "user", content: question });
+
+            btn.disabled = true;
+            btn.innerText = "...";
+            const answerEl = addChatBubble('assistant', "Thinking...");
+
+            try {
+                const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: "mistral-large-latest",
+                        messages: chatMessages,
+                        temperature: 0.3
+                    })
+                });
+
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.message || "API Error");
+
+                const answer = data.choices[0].message.content;
+                answerEl.textContent = answer;
+                chatMessages.push({ role: "assistant", content: answer });
+            } catch (error) {
+                answerEl.textContent = `Error: ${error.message}`;
+                answerEl.classList.add('text-primary');
+                // Drop the unanswered question so the next attempt isn't sent twice.
+                chatMessages.pop();
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Ask";
             }
         }
     </script>
