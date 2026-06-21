@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA / iOS Meta Tags -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -124,10 +124,18 @@
             </div>
 
             <!-- Injected Controls -->
-            <div class="flex gap-5 mb-5 bg-surfaceAlt p-3 rounded border border-edge">
+            <div class="flex flex-wrap gap-x-5 gap-y-3 mb-5 bg-surfaceAlt p-3 rounded border border-edge">
                 <div class="flex items-center gap-2">
                     <label class="text-sm font-medium text-muted">Amount</label>
                     <input type="number" id="pointCount" class="w-16 bg-ink border border-edge rounded p-1 text-sm focus:outline-none focus:border-primary text-center" value="3" min="1" max="10" onchange="saveConfig()">
+                </div>
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-medium text-muted">Tone</label>
+                    <select id="feedbackTone" class="bg-ink border border-edge rounded p-1 text-sm focus:outline-none focus:border-primary" onchange="saveConfig()">
+                        <option value="gentle">Gentle</option>
+                        <option value="balanced" selected>Balanced</option>
+                        <option value="strict">Strict</option>
+                    </select>
                 </div>
                 <div class="flex items-center">
                     <label class="flex items-center space-x-2 cursor-pointer">
@@ -150,7 +158,10 @@
         <div id="feedbackPanel" class="bg-surface p-6 rounded border border-edge hidden">
             <div class="flex justify-between items-center mb-5 rule-accent pl-4">
                 <h2 class="font-display text-xl font-semibold text-fg">Grading Results</h2>
-                <span id="scoreBadge" class="font-display text-2xl font-bold px-4 py-1 bg-ink rounded border border-edge text-primary">A</span>
+                <div class="flex items-center gap-3">
+                    <button onclick="gradeSubmission()" title="Re-grade the same text and targets" class="text-xs text-muted hover:text-secondary underline underline-offset-2 transition">Regrade</button>
+                    <span id="scoreBadge" class="font-display text-2xl font-bold px-4 py-1 bg-ink rounded border border-edge text-primary">A</span>
+                </div>
             </div>
 
             <div class="mb-6">
@@ -180,6 +191,24 @@
                     <input type="text" id="followUpInput" class="flex-1 bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary placeholder-muted" placeholder="e.g. Why does が not work here?" onkeydown="if(event.key==='Enter')askFollowUp()">
                     <button id="followUpBtn" onclick="askFollowUp()" class="bg-secondary hover:bg-secondaryDark text-white px-4 py-2 rounded text-sm font-bold tracking-wide transition disabled:opacity-50 disabled:cursor-not-allowed">Ask</button>
                 </div>
+            </div>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="bg-surface rounded border border-edge overflow-hidden">
+            <button onclick="toggleSection('progressSection', 'progressChevron')" class="w-full p-5 flex justify-between items-center hover:bg-surfaceAlt transition">
+                <h2 class="font-display text-xl font-semibold text-fg">Progress</h2>
+                <svg id="progressChevron" class="chevron w-5 h-5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+
+            <div id="progressSection" class="p-6 pt-0 border-t border-edge hidden">
+                <div class="flex justify-between items-center mb-3 mt-4">
+                    <span id="historyStats" class="text-xs text-muted"></span>
+                    <button onclick="clearHistory()" class="text-xs text-muted hover:text-primary underline underline-offset-2 transition">Clear</button>
+                </div>
+                <div id="historySparkline" class="mb-3"></div>
+                <div id="historyGrades" class="flex flex-wrap gap-1.5"></div>
+                <p id="historyEmpty" class="text-muted italic text-sm">No grades yet — submit a drill to start tracking.</p>
             </div>
         </div>
 
@@ -222,18 +251,33 @@
             <div id="genkiSection" class="p-6 pt-0 border-t border-edge hidden">
                 <div class="flex gap-2 mt-4">
                     <select id="genkiSelect" class="flex-1 bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary">
-                        <option value="1">Chapter 1</option>
-                        <option value="2">Chapter 2</option>
-                        <option value="3">Chapter 3</option>
-                        <option value="4">Chapter 4</option>
-                        <option value="5">Chapter 5</option>
-                        <option value="6">Chapter 6</option>
-                        <option value="7">Chapter 7</option>
-                        <option value="8">Chapter 8</option>
-                        <option value="9">Chapter 9</option>
-                        <option value="10">Chapter 10</option>
-                        <option value="11">Chapter 11</option>
-                        <option value="12">Chapter 12</option>
+                        <optgroup label="Genki I">
+                            <option value="1">Chapter 1</option>
+                            <option value="2">Chapter 2</option>
+                            <option value="3">Chapter 3</option>
+                            <option value="4">Chapter 4</option>
+                            <option value="5">Chapter 5</option>
+                            <option value="6">Chapter 6</option>
+                            <option value="7">Chapter 7</option>
+                            <option value="8">Chapter 8</option>
+                            <option value="9">Chapter 9</option>
+                            <option value="10">Chapter 10</option>
+                            <option value="11">Chapter 11</option>
+                            <option value="12">Chapter 12</option>
+                        </optgroup>
+                        <optgroup label="Genki II">
+                            <option value="13">Chapter 13</option>
+                            <option value="14">Chapter 14</option>
+                            <option value="15">Chapter 15</option>
+                            <option value="16">Chapter 16</option>
+                            <option value="17">Chapter 17</option>
+                            <option value="18">Chapter 18</option>
+                            <option value="19">Chapter 19</option>
+                            <option value="20">Chapter 20</option>
+                            <option value="21">Chapter 21</option>
+                            <option value="22">Chapter 22</option>
+                            <option value="23">Chapter 23</option>
+                        </optgroup>
                     </select>
                     <button onclick="importGenki()" class="bg-primary hover:bg-primaryDark text-white px-4 py-2 rounded text-sm font-bold tracking-wide transition">Import</button>
                 </div>
@@ -251,7 +295,8 @@
                 <div class="space-y-6 mt-4">
                     <div>
                         <label class="block text-sm font-medium text-muted mb-1">Mistral API Key</label>
-                        <input type="password" id="apiKey" class="w-full bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="sk-..." onchange="saveConfig()">
+                        <input type="password" id="apiKey" class="w-full bg-ink border border-edge rounded p-2 text-sm focus:outline-none focus:border-primary" placeholder="Your Mistral API key" onchange="saveConfig()">
+                        <p class="text-xs text-muted mt-1">Stored only in this browser. Get one at console.mistral.ai.</p>
                     </div>
                     
                     <div>
@@ -284,7 +329,18 @@
             "9": [{ jp: "Past Tense Short Forms", en: "た-form" }, { jp: "〜たことがあります", en: "Have experience doing..." }, { jp: "AやB", en: "A and B, for example" }, { jp: "〜つもりです", en: "Plan to do..." }],
             "10": [{ jp: "AのほうがBより", en: "A is more than B" }, { jp: "AとBとCの中で", en: "Among A, B, C..." }, { jp: "Adjective + なる", en: "To become..." }, { jp: "どこかに/どこにも", en: "Somewhere/nowhere" }],
             "11": [{ jp: "〜たいです", en: "Want to do..." }, { jp: "〜たり〜たりする", en: "Do things like A and B" }, { jp: "〜たことがある", en: "Have done..." }, { jp: "や", en: "A and B (incomplete list)" }],
-            "12": [{ jp: "〜んです", en: "Explanation/emphasis" }, { jp: "〜すぎる", en: "Too much..." }, { jp: "〜ほうがいいです", en: "Had better do..." }, { jp: "〜ので", en: "Because (formal)" }, { jp: "〜なきゃいけません", en: "Must do..." }, { jp: "〜でしょうか", en: "Probably / right?" }]
+            "12": [{ jp: "〜んです", en: "Explanation/emphasis" }, { jp: "〜すぎる", en: "Too much..." }, { jp: "〜ほうがいいです", en: "Had better do..." }, { jp: "〜ので", en: "Because (formal)" }, { jp: "〜なきゃいけません", en: "Must do..." }, { jp: "〜でしょうか", en: "Probably / right?" }],
+            "13": [{ jp: "Potential Verbs", en: "Can do... (〜られる/〜える)" }, { jp: "〜し", en: "Listing reasons" }, { jp: "〜そうです（様態）", en: "Looks like... (appearance)" }, { jp: "〜てみる", en: "To try doing..." }, { jp: "なら", en: "If it's the case that..." }, { jp: "一週間に三回", en: "Frequency (X times per...)" }],
+            "14": [{ jp: "ほしい", en: "To want (something)" }, { jp: "〜かもしれません", en: "Might / maybe" }, { jp: "あげる/くれる/もらう", en: "Giving and receiving" }, { jp: "〜たらどうですか", en: "Why don't you...?" }, { jp: "number＋も / しか＋neg", en: "As many as / only" }],
+            "15": [{ jp: "Volitional Form", en: "Let's / I shall (〜よう/おう)" }, { jp: "Volitional ＋と思っています", en: "I'm thinking of doing..." }, { jp: "〜ておく", en: "Do in advance / for now" }, { jp: "Noun-modifying clauses", en: "Using sentences to qualify nouns" }],
+            "16": [{ jp: "〜てくれる/あげる/もらう", en: "Doing favors" }, { jp: "〜ていただけませんか", en: "Could you please...?" }, { jp: "〜といい", en: "It'd be good if... / hope" }, { jp: "〜とき", en: "When..." }, { jp: "〜てすみませんでした", en: "I'm sorry for doing..." }],
+            "17": [{ jp: "〜そうです（伝聞）", en: "I hear that... (hearsay)" }, { jp: "〜って", en: "Casual quotation" }, { jp: "〜たら", en: "If / when (conditional)" }, { jp: "〜なくてもいいです", en: "Don't have to..." }, { jp: "〜みたいです", en: "It seems / resembles" }, { jp: "〜前に/〜てから", en: "Before / after doing" }],
+            "18": [{ jp: "他動詞/自動詞", en: "Transitive / intransitive verbs" }, { jp: "〜てしまう", en: "Finish completely / regret" }, { jp: "〜と", en: "Whenever / if (natural result)" }, { jp: "〜ながら", en: "While doing two things" }, { jp: "〜ばよかったです", en: "Should have / wish I had" }],
+            "19": [{ jp: "尊敬語 (Honorifics)", en: "Honorific verbs" }, { jp: "Giving Respectful Advice", en: "お〜ください etc." }, { jp: "〜てくれてありがとう", en: "Thank you for doing..." }, { jp: "〜てよかったです", en: "Glad that... happened" }, { jp: "〜はずです", en: "It's expected that..." }],
+            "20": [{ jp: "謙譲語 (Humble)", en: "Extra-modest / humble expressions" }, { jp: "〜ないで", en: "Without doing..." }, { jp: "Embedded Questions", en: "〜か(どうか) in a sentence" }, { jp: "〜という item", en: "An item called X" }, { jp: "〜やすい/〜にくい", en: "Easy / hard to do" }],
+            "21": [{ jp: "Passive Sentences", en: "受身 (was done to me)" }, { jp: "〜てある", en: "Has been done (state)" }, { jp: "〜間に", en: "While / during" }, { jp: "Adjective＋する", en: "To make something ~" }, { jp: "〜てほしい", en: "Want someone to do..." }],
+            "22": [{ jp: "Causative Sentences", en: "使役 (make/let do)" }, { jp: "Causative ＋てあげる/くれる/もらう", en: "Make/let do as a favor" }, { jp: "Verb stem＋なさい", en: "Command (do!)" }, { jp: "〜ば", en: "If... (conditional)" }, { jp: "〜のに", en: "Even though / despite" }, { jp: "〜のような/のように", en: "Like / similar to" }],
+            "23": [{ jp: "Causative-passive", en: "Was made to do (unwillingly)" }, { jp: "〜ても", en: "Even if..." }, { jp: "〜ことにする", en: "Decide to do..." }, { jp: "〜ことにしている", en: "Make a habit of..." }, { jp: "〜まで", en: "Until..." }, { jp: "〜方", en: "Way of doing (〜かた)" }]
         };
 
         // State Management
@@ -293,6 +349,8 @@
         let toastTimeout;
         // Conversation history for follow-up questions about the latest grading.
         let chatMessages = null;
+        // The most recent parsed grading result (persisted so a refresh keeps it).
+        let lastFeedback = null;
 
         function setTheme(themeName) {
             const themes = ['default', 'crimson', 'amber', 'sakura', 'matcha'];
@@ -377,14 +435,22 @@
                 const showEn = localStorage.getItem('showEnglish');
                 if (showEn !== null) document.getElementById('showEnglish').checked = showEn === 'true';
 
+                const savedTone = localStorage.getItem('feedbackTone');
+                if (savedTone) document.getElementById('feedbackTone').value = savedTone;
+
                 const savedTheme = localStorage.getItem('appTheme') || 'default';
                 setTheme(savedTheme);
 
                 loadToggleState('grammarSection', 'grammarChevron', false);
                 loadToggleState('genkiSection', 'genkiChevron', true);
                 loadToggleState('settingsSection', 'settingsChevron', true);
+                loadToggleState('progressSection', 'progressChevron', true);
 
                 loadGrammar();
+                renderHistory();
+                loadDrillState();
+
+                document.getElementById('userInput').addEventListener('input', saveDrillState);
             } catch (e) {
                 console.error('Startup failed:', e);
                 showToast('Something went wrong loading saved data — starting fresh.');
@@ -404,6 +470,7 @@
             localStorage.setItem('mistralApiKey', document.getElementById('apiKey').value);
             localStorage.setItem('pointCount', document.getElementById('pointCount').value);
             localStorage.setItem('showEnglish', document.getElementById('showEnglish').checked);
+            localStorage.setItem('feedbackTone', document.getElementById('feedbackTone').value);
         }
 
         function saveGrammar() {
@@ -551,19 +618,18 @@
             return a;
         }
 
-        function generateDrill() {
-            if (grammarPoints.length === 0) return showToast("Add some grammar points first.");
-
-            let count = parseInt(document.getElementById('pointCount').value, 10);
-            if (isNaN(count) || count < 1) count = 1;
-            if (count > grammarPoints.length) count = grammarPoints.length;
-
-            const showEnglish = document.getElementById('showEnglish').checked;
-            currentDrillPoints = shuffle(grammarPoints).slice(0, count);
-
+        function renderActivePoints() {
             const container = document.getElementById('activePoints');
             container.innerHTML = '';
+
+            if (currentDrillPoints.length === 0) {
+                container.classList.add('text-muted', 'italic');
+                container.textContent = 'Roll the dice to draw your grammar targets.';
+                return;
+            }
+
             container.classList.remove('text-muted', 'italic');
+            const showEnglish = document.getElementById('showEnglish').checked;
 
             currentDrillPoints.forEach(point => {
                 const badge = document.createElement('span');
@@ -582,11 +648,58 @@
 
                 container.appendChild(badge);
             });
+        }
+
+        function generateDrill() {
+            if (grammarPoints.length === 0) return showToast("Add some grammar points first.");
+
+            let count = parseInt(document.getElementById('pointCount').value, 10);
+            if (isNaN(count) || count < 1) count = 1;
+            if (count > grammarPoints.length) count = grammarPoints.length;
+
+            currentDrillPoints = shuffle(grammarPoints).slice(0, count);
+            renderActivePoints();
 
             document.getElementById('userInput').value = '';
             document.getElementById('feedbackPanel').classList.add('hidden');
             chatMessages = null;
+            lastFeedback = null;
             resetFollowUp();
+            saveDrillState();
+        }
+
+        // Persist the in-progress drill (targets, text, feedback, conversation)
+        // so a refresh mid-session doesn't wipe everything.
+        function saveDrillState() {
+            try {
+                localStorage.setItem('drillState', JSON.stringify({
+                    points: currentDrillPoints,
+                    text: document.getElementById('userInput').value,
+                    feedback: lastFeedback,
+                    chat: chatMessages
+                }));
+            } catch (e) {
+                console.warn('Could not save drill state:', e);
+            }
+        }
+
+        function loadDrillState() {
+            const ds = safeParse(localStorage.getItem('drillState'), null);
+            if (!ds || !Array.isArray(ds.points)) return;
+
+            currentDrillPoints = sanitizePoints(ds.points);
+            renderActivePoints();
+
+            if (typeof ds.text === 'string') document.getElementById('userInput').value = ds.text;
+
+            if (ds.feedback) {
+                lastFeedback = ds.feedback;
+                renderFeedback(ds.feedback);
+            }
+            if (Array.isArray(ds.chat)) {
+                chatMessages = ds.chat;
+                restoreThread();
+            }
         }
 
         async function gradeSubmission() {
@@ -602,6 +715,14 @@
             btn.innerText = "Judging your Japanese...";
 
             const targetGrammarString = currentDrillPoints.map(p => `${p.jp} (${p.en})`).join(", ");
+
+            const tone = document.getElementById('feedbackTone').value;
+            const toneDirectives = {
+                gentle: "SEVERITY: gentle. Stay warm and encouraging within the no-gushing rule. Concentrate on the one or two most important issues and let truly minor slips pass with a brief mention. When a grade is borderline, round it up. Frame every error as the next step to take, never as a failure.",
+                balanced: "SEVERITY: balanced. Apply the rubric exactly as written — accurate, even-handed, neither softening nor sharpening.",
+                strict: "SEVERITY: strict. Hold a high standard. Point out every genuine error in the target grammar (still once each, always paired with the fix). Do not round borderline grades up — choose the lower grade. Reserve praise for usage that is genuinely correct AND natural."
+            };
+            const toneDirective = toneDirectives[tone] || toneDirectives.balanced;
 
             const prompt = `
             You are a calm, knowledgeable Japanese tutor reviewing a student's deliberate grammar practice. Treat the student as a capable peer: be accurate and direct, neither harsh nor flattering.
@@ -630,6 +751,7 @@
             - Do NOT gush. No exclamation marks, no "Great job!", no emoji, no praise that isn't tied to a specific correct usage. If something is right, state plainly what makes it correct (e.g. "〜から correctly attaches to the plain form here to give a reason").
             - Do NOT pile on. State each problem once, plainly, then immediately give the fix. Never restate the same error in different words. "needs adjustment" vagueness is unhelpful — name the actual error and show the correct form.
             - Be proportional: a single particle mistake is a small note, not a paragraph.
+            ${toneDirective}
 
             CONTENT RULES:
             - "general_feedback": 1–3 sentences. Briefly state the overall result, then point to the single most useful thing to work on next. Plain, factual, supportive-by-being-clear.
@@ -675,7 +797,9 @@
 
                 const rawContent = data.choices[0].message.content;
                 const result = JSON.parse(rawContent);
+                lastFeedback = result;
                 renderFeedback(result);
+                recordScore(result.score);
 
                 // Seed a fresh conversation so the student can ask follow-ups with full context.
                 chatMessages = [
@@ -684,7 +808,9 @@
                     { role: "assistant", content: "Understood — ask me anything about the feedback." }
                 ];
                 resetFollowUp();
+                saveDrillState();
 
+                document.getElementById('feedbackPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
                 showToast("Grading complete.", "success");
 
             } catch (error) {
@@ -811,6 +937,7 @@
                 const answer = data.choices[0].message.content;
                 answerEl.textContent = answer;
                 chatMessages.push({ role: "assistant", content: answer });
+                saveDrillState();
             } catch (error) {
                 answerEl.textContent = `Error: ${error.message}`;
                 answerEl.classList.add('text-primary');
@@ -821,6 +948,94 @@
                 btn.disabled = false;
                 btn.innerText = "Ask";
             }
+        }
+
+        // Rebuild the visible Q&A thread from a restored conversation. The first
+        // three messages are the seed (system, context, ack); skip them.
+        function restoreThread() {
+            resetFollowUp();
+            if (!Array.isArray(chatMessages)) return;
+            chatMessages.slice(3).forEach(m => {
+                if (m.role === 'user' || m.role === 'assistant') addChatBubble(m.role, m.content);
+            });
+        }
+
+        // ---- Score history ----
+        function loadHistory() {
+            const h = safeParse(localStorage.getItem('scoreHistory'), []);
+            return Array.isArray(h) ? h.filter(e => e && /^[ABCDF]$/.test(e.score)) : [];
+        }
+
+        function recordScore(score) {
+            if (!score || !/^[ABCDF]$/.test(score)) return;
+            const h = loadHistory();
+            h.push({ score, at: Date.now() });
+            while (h.length > 30) h.shift();
+            try { localStorage.setItem('scoreHistory', JSON.stringify(h)); } catch (e) {}
+            renderHistory();
+        }
+
+        function clearHistory() {
+            if (confirm("Clear your grade history?")) {
+                localStorage.removeItem('scoreHistory');
+                renderHistory();
+                showToast("Grade history cleared.", "success");
+            }
+        }
+
+        const GRADE_VALUE = { A: 4, B: 3, C: 2, D: 1, F: 0 };
+        const GRADE_HEX = { A: '#34d399', B: '#7d9c84', C: '#eab308', D: '#f59e0b', F: '#f87171' };
+        const GRADE_TEXT = { A: 'text-emerald-400', B: 'text-secondary', C: 'text-yellow-400', D: 'text-amber-500', F: 'text-red-400' };
+
+        function renderHistory() {
+            const h = loadHistory();
+            const empty = document.getElementById('historyEmpty');
+            const grades = document.getElementById('historyGrades');
+            const spark = document.getElementById('historySparkline');
+            const stats = document.getElementById('historyStats');
+            if (!grades || !spark) return;
+
+            grades.innerHTML = '';
+            spark.innerHTML = '';
+
+            if (h.length === 0) {
+                empty.classList.remove('hidden');
+                stats.textContent = '';
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const recent = h.slice(-20);
+            const vals = recent.map(e => GRADE_VALUE[e.score]);
+
+            // Sparkline (numeric values are safe to interpolate into SVG markup).
+            const n = vals.length;
+            const pts = vals.map((v, i) => {
+                const x = n === 1 ? 50 : (i / (n - 1)) * 100;
+                const y = 38 - (v / 4) * 34;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+            const dots = vals.map((v, i) => {
+                const x = n === 1 ? 50 : (i / (n - 1)) * 100;
+                const y = 38 - (v / 4) * 34;
+                return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2" fill="${GRADE_HEX[recent[i].score]}" />`;
+            }).join('');
+            spark.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" class="w-full h-12">
+                <polyline points="${pts.join(' ')}" fill="none" stroke="var(--color-primary)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+                ${dots}
+            </svg>`;
+
+            // Grade chips (most recent last).
+            recent.forEach(e => {
+                const chip = document.createElement('span');
+                chip.className = `w-6 h-6 flex items-center justify-center rounded-sm bg-ink border border-edge font-bold text-xs ${GRADE_TEXT[e.score] || 'text-fg'}`;
+                chip.textContent = e.score;
+                chip.title = new Date(e.at).toLocaleString();
+                grades.appendChild(chip);
+            });
+
+            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            stats.textContent = `${h.length} graded · avg ${avg.toFixed(1)} / 4`;
         }
     </script>
 </body>
